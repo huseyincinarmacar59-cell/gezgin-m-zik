@@ -300,34 +300,40 @@ body.light .bandcard{background:color-mix(in srgb,var(--g1) 6%,transparent)}
 .tbar{height:6px;border-radius:6px;background:color-mix(in srgb,var(--mut) 25%,transparent);overflow:hidden;margin:6px 0 3px}.tbar i{display:block;height:100%;background:linear-gradient(90deg,#ffd166,var(--acc))}
 .streak{display:flex;gap:6px;justify-content:center;margin-top:10px}.streak div{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:13px;background:color-mix(in srgb,var(--mut) 18%,transparent)}
 .streak div.on{background:linear-gradient(135deg,#ffd166,#f5a400);color:#3a2600}.streak div.big{width:42px;height:42px;font-size:15px}
-#box{position:fixed;inset:0;z-index:95;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;text-align:center;background:radial-gradient(circle at 50% 42%,var(--tc,#4fb7ff) 0%,#12081f 72%);cursor:pointer;padding:16px;overflow:hidden;transition:background .4s}
+#box{position:fixed;inset:0;z-index:95;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;color:#fff;text-align:center;background:linear-gradient(180deg,#0d0618,#1d0f33 70%,#2a1647);cursor:pointer;padding:16px;overflow:hidden}
 #box.on{display:flex}
-#box .rays{position:absolute;width:160vmax;height:160vmax;left:50%;top:42%;transform:translate(-50%,-50%);background:repeating-conic-gradient(rgba(255,255,255,.09) 0 9deg,transparent 9deg 18deg);animation:rays 20s linear infinite;pointer-events:none}
-@keyframes rays{to{transform:translate(-50%,-50%) rotate(360deg)}}
-#box .flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#box .flash.go{animation:bfl .55s ease-out}
-@keyframes bfl{0%{opacity:.95}100%{opacity:0}}
-#box .star{position:relative;width:min(44vmin,260px);height:min(44vmin,260px);filter:drop-shadow(0 0 36px var(--tc));animation:float 2.4s ease-in-out infinite}
-@keyframes float{50%{transform:translateY(-8px)}}
-#box .star.shake{animation:bshake .4s}
-@keyframes bshake{15%{transform:rotate(-10deg) scale(1.08)}35%{transform:rotate(9deg) scale(1.12)}55%{transform:rotate(-6deg) scale(1.05)}75%{transform:rotate(3deg)}}
-#box .star.up{animation:bup .7s cubic-bezier(.3,1.6,.5,1)}
-@keyframes bup{0%{transform:scale(.8)}35%{transform:scale(1.4) rotate(12deg)}100%{transform:scale(1)}}
-#box .tier{position:relative;font-size:clamp(26px,6.5vmin,46px);font-weight:900;text-shadow:0 4px 0 rgba(0,0,0,.25)}
-#box .tier.pop{animation:tpop .55s cubic-bezier(.3,1.6,.5,1)}
-@keyframes tpop{0%{transform:scale(.3);opacity:0}100%{transform:scale(1);opacity:1}}
-#box .dots{position:relative;display:flex;gap:8px}#box .dots i{width:14px;height:14px;border-radius:50%;background:rgba(255,255,255,.28)}#box .dots i.on{background:#fff}
-#box .hint{position:relative;font-weight:900;letter-spacing:.5px;animation:blink 1.1s infinite}
+#box .spots i{position:absolute;top:-10%;width:46vmin;height:130%;background:linear-gradient(180deg,var(--tc),transparent 85%);opacity:.32;clip-path:polygon(42% 0,58% 0,100% 100%,0 100%)}
+#box .spots i:first-child{left:6%;transform:rotate(14deg);animation:spotA 4s ease-in-out infinite}#box .spots i:last-child{right:6%;transform:rotate(-14deg);animation:spotB 4s ease-in-out infinite}
+@keyframes spotA{50%{transform:rotate(4deg)}}@keyframes spotB{50%{transform:rotate(-4deg)}}
+#box .eq{position:absolute;left:0;right:0;bottom:0;height:22vh;display:flex;align-items:flex-end;gap:4px;padding:0 4px;opacity:.55;pointer-events:none}
+#box .eq i{flex:1;height:30%;border-radius:4px 4px 0 0;background:linear-gradient(180deg,var(--tc),transparent);animation:eqb .7s ease-in-out infinite alternate}
+@keyframes eqb{from{height:12%}to{height:95%}}
+#box .flash{position:absolute;inset:0;background:var(--tc);opacity:0;pointer-events:none}#box .flash.go{animation:bfl .6s ease-out}
+@keyframes bfl{0%{opacity:.85}100%{opacity:0}}
+#box .disc{position:relative;width:min(46vmin,270px);height:min(46vmin,270px);filter:drop-shadow(0 12px 30px rgba(0,0,0,.6)) drop-shadow(0 0 26px var(--tc))}
+#box .disc{overflow:visible}#box .disc .spin{animation:dspin 2s linear infinite;transform-box:fill-box;transform-origin:center}
+@keyframes dspin{to{transform:rotate(360deg)}}
+#box .disc.shake{animation:dshake .35s}
+@keyframes dshake{30%{transform:scale(1.08) translateY(-6px)}60%{transform:scale(.97)}}
+#box .disc.up{animation:dup .7s cubic-bezier(.3,1.6,.5,1)}
+@keyframes dup{0%{transform:scale(.75)}40%{transform:scale(1.3)}100%{transform:scale(1)}}
+#box .tier{position:relative}#box .tier span{display:inline-block;padding:8px 22px;border-radius:999px;background:var(--tc);color:#1b1030;font-size:clamp(20px,5vmin,34px);font-weight:900;box-shadow:0 6px 0 rgba(0,0,0,.3)}
+#box .tier.pop span{animation:tpop .6s cubic-bezier(.3,1.6,.5,1)}
+@keyframes tpop{0%{transform:scale(.3) rotate(-10deg);opacity:0}100%{transform:scale(1);opacity:1}}
+#box .dots{position:relative;display:flex;gap:8px}#box .dots i{width:30px;height:6px;border-radius:3px;background:rgba(255,255,255,.25)}#box .dots i.on{background:var(--tc)}
+#box .hint{position:relative;font-weight:800;opacity:.85;animation:blink 1.2s infinite}
 @keyframes blink{50%{opacity:.35}}
-#box .cnt{position:relative;font-weight:900;font-size:17px}
-#box .card{position:relative;width:min(58vmin,280px);padding:20px;border-radius:28px;background:#fff;color:#1b1030;box-shadow:0 0 0 6px var(--tc),0 24px 60px rgba(0,0,0,.45);animation:cardin .5s cubic-bezier(.3,1.5,.6,1)}
-@keyframes cardin{from{transform:translateY(60px) scale(.5) rotate(-8deg);opacity:0}}
-#box .card .vis{height:min(28vmin,150px);display:grid;place-items:center;margin-bottom:8px}#box .card .vis svg{height:100%;width:auto;max-width:100%}
+#box .cnt{position:relative;font-weight:900;font-size:16px;letter-spacing:.3px}
+#box .card{position:relative;width:min(58vmin,290px);padding:20px 20px 18px;border-radius:22px;background:#fff;color:#1b1030;border-left:12px solid var(--tc);box-shadow:0 24px 60px rgba(0,0,0,.5);animation:slide .5s cubic-bezier(.3,1.4,.6,1)}
+@keyframes slide{from{transform:translateX(-60vw) rotate(-6deg);opacity:0}}
+#box .card .trk{position:absolute;top:10px;right:14px;font-size:13px;font-weight:900;color:#9a8cb3}
+#box .card .vis{height:min(26vmin,140px);display:grid;place-items:center;margin-bottom:8px}#box .card .vis svg{height:100%;width:auto;max-width:100%}
 #box .card b{display:block;font-size:26px;font-weight:900}#box .card small{font-weight:800;color:#7a6a93;font-size:14px}
 #box .sum{position:relative;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;width:min(640px,100%)}
-#box .sum .mini{background:#fff;color:#1b1030;border-radius:18px;padding:8px 6px;font-size:12px;font-weight:900;display:flex;flex-direction:column;align-items:center;gap:4px;animation:cardin .4s both}
-#box .sum .mini .v{height:52px;width:100%;display:grid;place-items:center}#box .sum .mini .v svg{height:100%;width:auto;max-width:100%}
+#box .sum .mini{background:#fff;color:#1b1030;border-radius:16px;border-bottom:5px solid var(--tc);padding:8px 6px;font-size:12px;font-weight:900;display:flex;flex-direction:column;align-items:center;gap:4px;animation:slide .4s both}
+#box .sum .mini .v{height:50px;width:100%;display:grid;place-items:center}#box .sum .mini .v svg{height:100%;width:auto;max-width:100%}
 #box .sum .mini span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
-@media (max-height:500px){#box{gap:6px}#box .star{width:36vmin;height:36vmin}#box .card{padding:12px}#box .card .vis{height:20vmin}#box .card b{font-size:20px}#box .sum .mini .v{height:34px}#box .sum{gap:6px}}
+@media (max-height:500px){#box{gap:6px}#box .disc{width:40vmin;height:40vmin}#box .card{padding:12px}#box .card .vis{height:18vmin}#box .card b{font-size:20px}#box .sum .mini .v{height:32px}#box .sum{gap:6px}#box .eq{height:16vh}}
 
 </style>
 </head>
@@ -960,27 +966,31 @@ function ensureDaily(){const d=today();if(S.daily&&S.daily.date===d)return;
  S.daily={date:d,streak,login:false,tasks};save()}
 function task(id,v=1){if(!S||!S.daily)return;let ch=false;for(const t of S.daily.tasks){if(t.id!==id||t.done)continue;const P=TASKPOOL.find(x=>x.id===id);t.prog=P.mode==='max'?Math.max(t.prog,v):t.prog+v;if(t.prog>=t.goal){t.prog=t.goal;t.done=true;ch=true;setTimeout(()=>toast('Görev tamam: '+t.txt),400)}}if(ch)save()}
 function openBugun(){ensureDaily();S.letters.seen=true;save();const D=S.daily,st=D.streak,dayInWeek=((st-1)%7)+1;
- const tasks=D.tasks.map((t,i)=>`<div class="evc"><div class="ico">${I2(TASKIC[t.id]||'star')}</div><div style="flex:1;min-width:0"><b>${esc(t.txt)}</b><div class="tbar"><i style="width:${Math.round(t.prog/t.goal*100)}%"></i></div><span class="sm">${fmt(t.prog)} / ${fmt(t.goal)}</span></div>${t.claimed?`<span class="chip ok go">${I2('check')}</span>`:t.done?`<button class="btn gold sm go" onclick="claimTask(${i})">${I2('star')} Kutu Aç</button>`:`<span class="chip go">${I2('star')} 1 kutu</span>`}</div>`).join('');
+ const tasks=D.tasks.map((t,i)=>`<div class="evc"><div class="ico">${I2(TASKIC[t.id]||'star')}</div><div style="flex:1;min-width:0"><b>${esc(t.txt)}</b><div class="tbar"><i style="width:${Math.round(t.prog/t.goal*100)}%"></i></div><span class="sm">${fmt(t.prog)} / ${fmt(t.goal)}</span></div>${t.claimed?`<span class="chip ok go">${I2('check')}</span>`:t.done?`<button class="btn gold sm go" onclick="claimTask(${i})">${I2('disc')} Plağı Çevir</button>`:`<span class="chip go">${I2('disc')} 1 plak</span>`}</div>`).join('');
  const lets=S.letters.list.map((l,i)=>`<div class="evc"><div class="ico" style="border-radius:50%;font-weight:900;font-size:20px">${esc(l.who[0])}</div><div><b>${esc(l.who)}</b><span class="sm" style="color:${M.ink};font-weight:600">${letterText(l)}</span></div>${l.claimed?`<span class="chip ok go">${I2('check')}</span>`:l.done?`<button class="btn gold sm go" onclick="claim(${i})">${I2('coin')} ${l.reward}</button>`:`<span class="chip go">${I2('coin')} ${l.reward}</span>`}</div>`).join('');
  const left=D.tasks.filter(t=>!t.done).length;
- modal(`<div class="big-ic">${I2('star')}</div><h2>Bugün</h2><p style="margin-top:0">${left?`${left} görev kaldı. Her biten görev bir Yıldız Kutusu.`:'Bugünkü görevlerin hepsi bitti. Yarın yenileri gelir.'}</p>
- <div class="streak">${[1,2,3,4,5,6,7].map(n=>`<div class="${n<=dayInWeek?'on':''}${n===7?' big':''}"><span>${n}</span></div>`).join('')}</div><p class="sm" style="margin:6px 0 0">Giriş serin: ${st} gün${dayInWeek===7?'. Bugün büyük kutu günü!':'. 7. gün kutu Destansı başlar.'}</p>
- ${D.login?'':`<button class="btn gold" style="width:100%;margin-top:12px" onclick="claimLogin()">${I2('gift')} Günlük Kutunu Aç</button>`}
+ modal(`<div class="big-ic">${I2('disc')}</div><h2>Bugün</h2><p style="margin-top:0">${left?`${left} görev kaldı. Her biten görev bir Hayran Plağı.`:'Bugünkü görevlerin hepsi bitti. Yarın yenileri gelir.'}</p>
+ <div class="streak">${[1,2,3,4,5,6,7].map(n=>`<div class="${n<=dayInWeek?'on':''}${n===7?' big':''}"><span>${n}</span></div>`).join('')}</div><p class="sm" style="margin:6px 0 0">Giriş serin: ${st} gün${dayInWeek===7?'. Bugün Altın Plak günü!':'. 7. gün plak Altın başlar.'}</p>
+ ${D.login?'':`<button class="btn gold" style="width:100%;margin-top:12px" onclick="claimLogin()">${I2('disc')} Günlük Plağını Çevir</button>`}
  <div style="text-align:left"><h3>Günlük görevler</h3>${tasks}<h3>Hayran istekleri</h3>${lets}</div><button class="btn ghost" style="width:100%;margin-top:14px" onclick="mdo(-1)">Kapat</button>`)}
 const openMektup=openBugun;
 function claimTask(i){const t=S.daily.tasks[i];if(!t.done||t.claimed)return;t.claimed=true;save();closeModal();openBox(0,true)}
 function claimLogin(){if(S.daily.login)return;S.daily.login=true;save();closeModal();const d=((S.daily.streak-1)%7)+1;openBox(d===7?2:d>=4?1:0,true)}
 
-/* ================= Yıldız Kutusu ================= */
-const TIERS=[{ad:'Nadir',c:'#4fb7ff',n:2,m:1},{ad:'Süper Nadir',c:'#22c55e',n:3,m:1.6},{ad:'Destansı',c:'#a855f7',n:5,m:2.5},{ad:'Mitik',c:'#ef4444',n:7,m:4},{ad:'Efsanevi',c:'#f5b400',n:10,m:6}];
+/* ================= Hayran Plağı ================= */
+const TIERS=[{ad:'Bronz Plak',c:'#cd7f32',n:2,m:1},{ad:'Gümüş Plak',c:'#b9c3cc',n:3,m:1.6},{ad:'Altın Plak',c:'#f5b400',n:5,m:2.5},{ad:'Platin Plak',c:'#dfe9f2',n:7,m:4},{ad:'Elmas Plak',c:'#5ee7ff',n:10,m:6}];
 const UPCH=[.55,.35,.2,.1];
 let BOX=null;
 function starPath(cx,cy,R,r){let p='';for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,rr=i%2?r:R;p+=(i?'L':'M')+(cx+Math.cos(a)*rr).toFixed(1)+' '+(cy+Math.sin(a)*rr).toFixed(1)}return p+'Z'}
-function boxStar(c){return `<svg class="star" id="bstar" viewBox="0 0 200 200"><defs><radialGradient id="bsg" cx=".38" cy=".32" r=".85"><stop offset="0" stop-color="#ffffff"/><stop offset=".3" stop-color="${c}"/><stop offset="1" stop-color="${shade(c,.5)}"/></radialGradient></defs><path d="${starPath(100,106,94,44)}" fill="url(#bsg)" stroke="#fff" stroke-width="7" stroke-linejoin="round"/><path d="${starPath(100,106,56,26)}" fill="#fff" opacity=".22"/><text x="100" y="128" text-anchor="middle" font-size="64" font-weight="900" fill="#fff" font-family="-apple-system,system-ui,sans-serif">?</text></svg>`}
+function boxDisc(T,spin){const c=T.c,id='bd'+(++gid);let gr='';for(let r=88;r>40;r-=6)gr+=`<circle cx="100" cy="100" r="${r}" fill="none" stroke="rgba(0,0,0,.18)" stroke-width="1.2"/>`;
+ return `<svg class="disc" id="bstar" viewBox="0 0 200 200"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${shade(c,1.35)}"/><stop offset=".45" stop-color="${c}"/><stop offset=".55" stop-color="${shade(c,.7)}"/><stop offset="1" stop-color="${shade(c,1.2)}"/></linearGradient></defs>
+ <g class="spin" style="animation-duration:${spin}s"><circle cx="100" cy="100" r="96" fill="url(#${id})" stroke="#fff" stroke-width="3"/>${gr}<path d="M100 4 A96 96 0 0 1 182 52 L100 100 Z" fill="#fff" opacity=".18"/>
+ <circle cx="100" cy="100" r="34" fill="#1b1030"/><text x="100" y="97" text-anchor="middle" font-size="11" font-weight="900" fill="#fff" font-family="-apple-system,system-ui,sans-serif">${esc((S&&S.name||'SAHNE').toUpperCase().slice(0,12))}</text><text x="100" y="112" text-anchor="middle" font-size="8" font-weight="800" fill="${c}" font-family="-apple-system,system-ui,sans-serif">HAYRAN PLAĞI</text><circle cx="100" cy="100" r="4" fill="${c}"/></g></svg>`}
 function openBox(tier,reopen){BOX={tier,taps:0,max:4,phase:'tap',reopen,items:[],ri:0};$('#box').classList.add('on');renderBox();blip(500,.1)}
+function scratch(){try{ac();noise(AC.currentTime,MASTER,.09,.25,'bandpass',1800)}catch(e){}}
 function boxTap(){if(!BOX)return;
  if(BOX.phase==='tap'){BOX.taps++;let up=false;if(BOX.tier<4&&Math.random()<UPCH[BOX.tier]){BOX.tier++;up=true}
-  blip(420+BOX.taps*90,.09,'triangle',.1);if(up)[0,1,2].forEach(i=>blip(660+BOX.tier*120+i*180,.14,'triangle',.1,.05+i*.07));
+  scratch();blip(420+BOX.taps*90,.09,'triangle',.1,.05);if(up)[0,1,2].forEach(i=>blip(660+BOX.tier*120+i*180,.14,'triangle',.1,.05+i*.07));
   renderBox(up?'up':'shake');if(BOX.taps>=BOX.max){BOX.phase='wait';setTimeout(()=>{BOX.items=rollRewards(BOX.tier);applyRewards(BOX.items);BOX.phase='reveal';BOX.ri=0;SND.win();renderBox('open')},700)}return}
  if(BOX.phase==='reveal'){BOX.ri++;blip(700+BOX.ri*40,.08);if(BOX.ri>=BOX.items.length){BOX.phase='sum';SND.ok()}renderBox();return}
  if(BOX.phase==='sum')closeBox()}
@@ -1006,10 +1016,11 @@ function rollRewards(tier){const T=TIERS[tier],lv=lvlOf(S.fans),out=[],taken=new
  while(out.length<T.n){const r=Math.random()*100;add(r<38?'para':r<62?'hayran':r<78?'xp':r<92?'giyim':r<97?'renk':(tier>=2?'dekor':'para'))}
  const ord={para:0,hayran:1,xp:2,renk:3,giyim:4,dekor:5};return out.sort((a,b)=>ord[a.k]-ord[b.k])}
 function applyRewards(items){for(const it of items){if(it.k==='para')S.money+=it.v;else if(it.k==='hayran'){S.fans+=it.v;S.cfans[S.city]=(S.cfans[S.city]||0)+it.v}else if(it.k==='xp')S.members[it.m].xp=(S.members[it.m].xp||0)+it.v;else if(it.k==='giyim')S.own.items.push(it.cat+':'+it.key);else if(it.k==='renk')S.own.ins.push(it.c);else if(it.k==='dekor')S.own.decor.push(it.id)}save()}
-function renderBox(fx){const B=BOX,T=TIERS[B.tier],el=$('#box');el.style.setProperty('--tc',T.c);let h=`<div class="rays"></div><div class="flash${fx==='up'||fx==='open'?' go':''}"></div>`;
- if(B.phase==='tap'||B.phase==='wait')h+=`<div class="tier${fx==='up'?' pop':''}">${T.ad}</div>${boxStar(T.c)}<div class="dots">${Array.from({length:B.max},(_,i)=>`<i class="${i<B.taps?'on':''}"></i>`).join('')}</div><div class="hint">${B.phase==='wait'?'Açılıyor...':'Dokun'}</div>`;
- else if(B.phase==='reveal'){const it=B.items[B.ri],[a,b]=rewardTxt(it);h+=`<div class="cnt">${T.ad} Yıldız Kutusu · ${B.ri+1} / ${B.items.length}</div><div class="card" style="--tc:${T.c}"><div class="vis">${rewardVis(it)}</div><b>${esc(a)}</b><small>${esc(b)}</small></div><div class="hint">Dokun</div>`}
- else h+=`<div class="tier">${T.ad} kutudan ${B.items.length} ödül</div><div class="sum">${B.items.map(it=>{const [a,b]=rewardTxt(it);return `<div class="mini"><div class="v">${rewardVis(it)}</div><span>${esc(a)}</span></div>`}).join('')}</div><button class="btn gold" style="position:relative" onclick="event.stopPropagation();closeBox()">Topla</button>`;
+function renderBox(fx){const B=BOX,T=TIERS[B.tier],el=$('#box');el.style.setProperty('--tc',T.c);
+ let h=`<div class="spots"><i></i><i></i></div><div class="eq">${Array.from({length:24},(_,i)=>`<i style="animation-delay:${(i*137%100)/100}s;animation-duration:${.5+(i*53%40)/100}s"></i>`).join('')}</div><div class="flash${fx==='up'||fx==='open'?' go':''}"></div>`;
+ if(B.phase==='tap'||B.phase==='wait')h+=`<div class="tier${fx==='up'?' pop':''}"><span>${T.ad}</span></div>${boxDisc(T,B.phase==='wait'?.25:Math.max(.5,2.4-B.taps*.45))}<div class="dots">${Array.from({length:B.max},(_,i)=>`<i class="${i<B.taps?'on':''}"></i>`).join('')}</div><div class="hint">${B.phase==='wait'?'Plak çalıyor...':'Dokun, plağı çevir'}</div>`;
+ else if(B.phase==='reveal'){const it=B.items[B.ri],[a,b]=rewardTxt(it);h+=`<div class="cnt">${T.ad} · Parça ${B.ri+1} / ${B.items.length}</div><div class="card"><div class="trk">${B.ri+1}</div><div class="vis">${rewardVis(it)}</div><b>${esc(a)}</b><small>${esc(b)}</small></div><div class="hint">Dokun</div>`}
+ else h+=`<div class="tier"><span>${T.ad}: ${B.items.length} hediye</span></div><div class="sum">${B.items.map((it,i)=>{const [a]=rewardTxt(it);return `<div class="mini" style="animation-delay:${i*.05}s"><div class="v">${rewardVis(it)}</div><span>${esc(a)}</span></div>`}).join('')}</div><button class="btn gold" style="position:relative" onclick="event.stopPropagation();closeBox()">Topla</button>`;
  el.innerHTML=h;if(fx==='shake'||fx==='up'){const s=$('#bstar');if(s){s.classList.remove('shake','up');void s.offsetWidth;s.classList.add(fx)}}}
 
 /* ================= genel arayüz ================= */
@@ -1050,7 +1061,7 @@ function renderMain(){ensureLetters();ensureDaily();if(S.tut.harita&&!S.daily.lo
  $('#side').innerHTML=[['openGrup()','users','Grup'],['openStudyo()','note','Stüdyo'],['openPlak()','disc','Plaklar'],['openMagaza()','bag','Mağaza'],['openBugun()','star','Bugün']].map(([f,ic,t])=>`<button onclick="SND.tap();${f}"><span class="bi">${I2(ic)}</span>${t}${ic==='star'&&bc?`<span class="dot">${bc}</span>`:''}</button>`).join('');
  drawWorld();renderLoc();if(!S.tut.harita&&!TUT)setTimeout(()=>{if($('#main').classList.contains('on')&&!TUT)tut(TUT_HARITA(),skip=>{S.tut.harita=true;save();if(!skip)openStudyo()})},450)}
 const SAY={i:0,t:0};
-function tips(){const t=[],ev=todayEvents(),c=CI(S.city),lv=lvlOf(S.fans);if(S.daily){const rd=S.daily.tasks.filter(x=>x.done&&!x.claimed).length,nx=S.daily.tasks.find(x=>!x.done);if(rd)t.push([1,`${rd} Yıldız Kutusu bizi bekliyor! Bugün düğmesine bas.`]);if(nx)t.push([3,`Bugünkü görev: ${nx.txt}.`])}
+function tips(){const t=[],ev=todayEvents(),c=CI(S.city),lv=lvlOf(S.fans);if(S.daily){const rd=S.daily.tasks.filter(x=>x.done&&!x.claimed).length,nx=S.daily.tasks.find(x=>!x.done);if(rd)t.push([1,`${rd} Hayran Plağı bizi bekliyor! Bugün düğmesine bas.`]);if(nx)t.push([3,`Bugünkü görev: ${nx.txt}.`])}
  if(!S.songs.length)t.push([0,'Önce stüdyoya girip bir şarkı yapalım, sonra sahneye.']);
  ev.forEach(e=>t.push([1,`Bugün ${CI(e.cid).n}'da ${e.genre} Gecesi var. ${e.genre} çalarsak iki kat hayran!`]));
  t.push([2,`${c.n} ${tasteOf(c)} sever. Burada ${fmt(cfans(c))} hayranımız var.`]);
@@ -1387,7 +1398,7 @@ const TUT_HARITA=()=>{const v=vokal(),c=CI(S.city);return [
  {t:'#zoomBox',m:2,x:'Haritayı buradan yakınlaştırırsın. İki parmakla da büyütüp sürükleyebilirsin.'},
  {t:'#side button:nth-child(1)',m:3,x:'Grup ekranında hepimizi giydirebilirsin: saç, kıyafet, aksesuar, enstrüman rengi.'},
  {t:'#side button:nth-child(4)',m:0,x:'Mağazada sahne dekoru, yeni kıyafetler ve daha hızlı turne otobüsü var.'},
- {t:'#side button:nth-child(5)',m:1,x:'Bugün düğmesinde her gün 5 yeni görev var. Biten her görev bir Yıldız Kutusu: kutuya dokundukça Nadir, Destansı, hatta Efsanevi olabilir. Her gün gir, birkaç görev yap, kutuları aç.'},
+ {t:'#side button:nth-child(5)',m:1,x:'Bugün düğmesinde her gün 5 yeni görev var. Biten her görev bir Hayran Plağı: plağa dokundukça Bronzdan Gümüşe, Altına, hatta Elmasa yükselir. Her gün gir, birkaç görev yap, plakları çevir.'},
  {t:'#side button:nth-child(2)',m:0,x:'Ama konser için önce bir şarkı lazım. Hadi stüdyoya girelim!',b:'Stüdyoya Git'}]};
 const TUT_STUDYO=()=>[
  {t:'#studyo .pads',m:2,x:'Burası stüdyo. Üst sıra davul, alt sıra melodi. Şarkı çalarken ışıklar soldan sağa akar.'},

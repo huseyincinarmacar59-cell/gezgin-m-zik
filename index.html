@@ -291,6 +291,11 @@ body.light .bandcard{background:color-mix(in srgb,var(--g1) 6%,transparent)}
 @media (max-height:500px){#tutBox p{font-size:13.5px;margin-bottom:8px}#tutBox .av{width:44px;height:44px}#tutBox{padding:10px}}
 .thc{font-size:14px;padding:10px}.thc span{white-space:nowrap;margin-left:6px}
 
+.lyr{min-height:26px;margin-top:10px;text-align:center;font-size:19px;font-weight:900;color:#ffd166;letter-spacing:.2px}
+.karaoke{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);max-width:92%;padding:10px 18px;border-radius:999px;background:rgba(0,0,0,.6);color:#fff;font-size:20px;font-weight:900;text-align:center;opacity:0;transition:opacity .25s;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:3}
+.knobs{flex-wrap:wrap}.knob{min-width:76px}
+@media (max-height:500px){.lyr{font-size:15px;min-height:20px;margin-top:6px}.karaoke{font-size:15px;padding:7px 14px;bottom:10px}.knob{padding:6px}.knob b{font-size:13px}}
+
 </style>
 </head>
 <body>
@@ -733,21 +738,59 @@ const SND={tap:()=>blip(720,.06),ok:()=>{blip(660,.08);blip(990,.12,'triangle',.
 const mf=m=>440*Math.pow(2,(m-69)/12);
 function kick(t,o){const os=AC.createOscillator(),g=AC.createGain();os.frequency.setValueAtTime(140,t);os.frequency.exponentialRampToValueAtTime(40,t+.15);g.gain.setValueAtTime(.9,t);g.gain.exponentialRampToValueAtTime(.001,t+.25);os.connect(g);g.connect(o);os.start(t);os.stop(t+.3)}
 function noise(t,o,dur,vol,type,f){const s=AC.createBufferSource();s.buffer=NOISE;const fl=AC.createBiquadFilter();fl.type=type;fl.frequency.value=f;const g=AC.createGain();g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);s.connect(fl);fl.connect(g);g.connect(o);s.start(t);s.stop(t+dur+.02)}
+let DIST=null;
+function distCurve(){if(DIST)return DIST;const n=2048,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i*2/n-1;c[i]=Math.tanh(x*4)}DIST=c;return c}
+function play(kind,f,t,dur,o){const os=AC.createOscillator(),g=AC.createGain();let head=os,vol=.1,att=.01,rel=dur;
+ const chain=[];const filt=(type,fr,q)=>{const b=AC.createBiquadFilter();b.type=type;b.frequency.value=fr;if(q)b.Q.value=q;chain.push(b)};
+ const vib=(rate,depth)=>{const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=rate;lg.gain.value=depth;l.connect(lg);lg.connect(os.frequency);l.start(t);l.stop(t+dur+.1)};
+ switch(kind){
+  case 'piyano':os.type='triangle';vol=.22;rel=Math.max(dur,.6);filt('lowpass',3200);{const o2=AC.createOscillator(),g2=AC.createGain();o2.type='sine';o2.frequency.value=f*2;g2.gain.setValueAtTime(.06,t);g2.gain.exponentialRampToValueAtTime(.001,t+rel*.6);o2.connect(g2);g2.connect(o);o2.start(t);o2.stop(t+rel)}break;
+  case 'gitar':os.type='sawtooth';vol=.06;{const ws=AC.createWaveShaper();ws.curve=distCurve();chain.push(ws)}filt('lowpass',2800);break;
+  case 'baglama':os.type='sawtooth';vol=.16;rel=.28;filt('bandpass',1300,2);break;
+  case 'keman':os.type='sawtooth';vol=.07;att=.07;filt('lowpass',3400);vib(5.5,f*.012);break;
+  case 'flut':os.type='sine';vol=.2;att=.05;vib(5,f*.008);break;
+  case 'zurna':os.type='square';vol=.1;filt('bandpass',1500,3);vib(6,f*.01);break;
+  case 'zil':os.type='sine';vol=.16;rel=Math.max(dur,.9);{const o2=AC.createOscillator(),g2=AC.createGain();o2.type='sine';o2.frequency.value=f*2.76;g2.gain.setValueAtTime(.05,t);g2.gain.exponentialRampToValueAtTime(.001,t+.4);o2.connect(g2);g2.connect(o);o2.start(t);o2.stop(t+.5)}break;
+  default:os.type='square';vol=.08;filt('lowpass',2400)}
+ os.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+att);g.gain.exponentialRampToValueAtTime(.001,t+att+rel);
+ let n=os;for(const c of chain){n.connect(c);n=c}n.connect(g);g.connect(o);os.start(t);os.stop(t+att+rel+.05)}
 function tone(f,t,dur,type,vol,o){const os=AC.createOscillator(),g=AC.createGain(),fl=AC.createBiquadFilter();fl.type='lowpass';fl.frequency.value=2400;os.type=type;os.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+dur);os.connect(fl);fl.connect(g);g.connect(o);os.start(t);os.stop(t+dur+.05)}
 
 /* ================= veri ================= */
 const ROLES={gitar:'Gitar',vokal:'Vokal',bas:'Bas',davul:'Davul'};
 const GENRES={
- Rock:{d:'Hızlı ve sert',scale:[0,2,3,5,7,8,10],root:52,wave:'sawtooth',vol:.11,bpm:140,drum:'duz',drum2:'dans',mel:'yukselen',mel2:'hizli',col:'#ff5a5f'},
- Pop:{d:'Herkesin dilinde',scale:[0,2,4,5,7,9,11],root:60,wave:'triangle',vol:.2,bpm:120,drum:'dans',drum2:'duz',mel:'ziplayan',mel2:'yukselen',col:'#ff5fa8'},
- Rap:{d:'Ritim ve söz',scale:[0,3,5,7,10],root:55,wave:'square',vol:.08,bpm:90,drum:'hiphop',drum2:'yavas',mel:'tekrar',mel2:'huzunlu',col:'#ffb300'},
- Elektronik:{d:'Dans pisti',scale:[0,2,3,5,7,8,10],root:57,wave:'square',vol:.08,bpm:130,drum:'dans',drum2:'hiphop',mel:'hizli',mel2:'ziplayan',col:'#4fc3f7'},
- Arabesk:{d:'Hüzün ve duygu',scale:[0,1,4,5,7,8,10],root:57,wave:'triangle',vol:.2,bpm:100,drum:'darbuka',drum2:'yavas',mel:'huzunlu',mel2:'tekrar',col:'#b98cff'}};
+ Rock:{d:'Hızlı ve sert',scale:[0,2,3,5,7,8,10],root:52,bpm:140,drum:'duz',drum2:'metal',mel:'yukselen',mel2:'rif',ses:'gitar',col:'#ff5a5f'},
+ Pop:{d:'Herkesin dilinde',scale:[0,2,4,5,7,9,11],root:60,bpm:120,drum:'dans',drum2:'duz',mel:'ziplayan',mel2:'nakarat',ses:'piyano',col:'#ff5fa8'},
+ Rap:{d:'Ritim ve söz',scale:[0,3,5,7,10],root:55,bpm:90,drum:'hiphop',drum2:'lofi',mel:'tekrar',mel2:'sakin',ses:'zil',col:'#ffb300'},
+ Elektronik:{d:'Dans pisti',scale:[0,2,3,5,7,8,10],root:57,bpm:130,drum:'dans',drum2:'dembow',mel:'hizli',mel2:'ziplayan',ses:'synth',col:'#4fc3f7'},
+ Arabesk:{d:'Hüzün ve duygu',scale:[0,1,4,5,7,8,10],root:57,bpm:100,drum:'darbuka',drum2:'yavas',mel:'huzunlu',mel2:'merdiven',ses:'keman',col:'#b98cff'},
+ Halay:{d:'Davul zurna, omuz omuza',scale:[0,1,4,5,7,8,10],root:62,bpm:130,drum:'halay',drum2:'darbuka',mel:'halay',mel2:'tekrar',ses:'zurna',col:'#e0703a'},
+ Metal:{d:'Son ses, çift pedal',scale:[0,1,3,5,7,8,10],root:50,bpm:170,drum:'metal',drum2:'duz',mel:'rif',mel2:'yukselen',ses:'gitar',col:'#6b7280'},
+ Reggaeton:{d:'Sıcak ve kıvrak',scale:[0,2,3,5,7,8,10],root:57,bpm:100,drum:'dembow',drum2:'hiphop',mel:'nakarat',mel2:'dalgali',ses:'synth',col:'#f59e0b'},
+ 'Lo-fi':{d:'Sakin, ders çalışmalık',scale:[0,2,4,7,9,11],root:60,bpm:80,drum:'lofi',drum2:'yavas',mel:'sakin',mel2:'dalgali',ses:'piyano',col:'#a78bfa'},
+ Caz:{d:'Swing ve doğaçlama',scale:[0,2,3,5,7,9,10],root:58,bpm:110,drum:'swing',drum2:'lofi',mel:'merdiven',mel2:'dalgali',ses:'flut',col:'#2dd4bf'}};
 const GK=Object.keys(GENRES);
-const BPMS=[80,90,100,110,120,130,140];
-const DRUMS={duz:{ad:'Düz Rock',k:[0,8,10],s:[4,12],h:[0,2,4,6,8,10,12,14]},dans:{ad:'Dans',k:[0,4,8,12],s:[4,12],h:[2,6,10,14]},hiphop:{ad:'Hip-Hop',k:[0,3,10],s:[4,12],h:[0,2,4,6,8,10,12,14,15]},yavas:{ad:'Yavaş',k:[0,10],s:[8],h:[0,4,8,12]},darbuka:{ad:'Darbuka',k:[0,6,10],s:[3,8,13],h:[1,5,9,11,15]}};
+const BPMS=[70,80,90,100,110,120,130,140,150,160,170];
+const DRUMS={duz:{ad:'Düz Rock',k:[0,8,10],s:[4,12],h:[0,2,4,6,8,10,12,14]},dans:{ad:'Dans',k:[0,4,8,12],s:[4,12],h:[2,6,10,14]},hiphop:{ad:'Hip-Hop',k:[0,3,10],s:[4,12],h:[0,2,4,6,8,10,12,14,15]},yavas:{ad:'Yavaş',k:[0,10],s:[8],h:[0,4,8,12]},darbuka:{ad:'Darbuka',k:[0,6,10],s:[3,8,13],h:[1,5,9,11,15]},
+ halay:{ad:'Davul Zurna',k:[0,4,10],s:[6,12,14],h:[2,8]},metal:{ad:'Çift Pedal',k:[0,2,4,6,8,10,12,14],s:[4,12],h:[0,2,4,6,8,10,12,14]},dembow:{ad:'Dembow',k:[0,4,8,12],s:[3,6,11,14],h:[2,10]},lofi:{ad:'Lo-fi',k:[0,7,10],s:[4,12],h:[0,2,4,6,8,10,12,14]},swing:{ad:'Swing',k:[0,8],s:[4,12],h:[0,3,4,7,8,11,12,15]}};
 const N=null;
-const MELS={yukselen:{ad:'Yükselen',n:[0,N,1,N,2,N,3,N,4,N,3,N,2,N,1,N]},ziplayan:{ad:'Zıplayan',n:[0,N,4,N,2,N,4,N,0,N,4,N,5,N,4,N]},tekrar:{ad:'Tekrar',n:[0,N,0,N,N,N,2,N,0,N,0,N,3,N,2,N]},hizli:{ad:'Hızlı Arpej',n:[0,2,4,2,0,2,4,6,0,2,4,2,0,2,4,7]},huzunlu:{ad:'Hüzünlü',n:[4,N,N,3,N,N,2,N,1,N,N,2,N,N,0,N]}};
+const MELS={yukselen:{ad:'Yükselen',n:[0,N,1,N,2,N,3,N,4,N,3,N,2,N,1,N]},ziplayan:{ad:'Zıplayan',n:[0,N,4,N,2,N,4,N,0,N,4,N,5,N,4,N]},tekrar:{ad:'Tekrar',n:[0,N,0,N,N,N,2,N,0,N,0,N,3,N,2,N]},hizli:{ad:'Hızlı Arpej',n:[0,2,4,2,0,2,4,6,0,2,4,2,0,2,4,7]},huzunlu:{ad:'Hüzünlü',n:[4,N,N,3,N,N,2,N,1,N,N,2,N,N,0,N]},
+ rif:{ad:'Gitar Rifi',n:[0,0,N,3,N,0,N,4,3,N,0,N,N,1,0,N]},nakarat:{ad:'Nakarat',n:[4,N,4,5,4,N,2,N,4,N,4,5,4,N,7,N]},sakin:{ad:'Sakin',n:[2,N,N,N,4,N,N,N,1,N,N,N,0,N,N,N]},merdiven:{ad:'Merdiven',n:[7,N,6,N,5,N,4,N,3,N,2,N,1,N,0,N]},halay:{ad:'Halay Ezgisi',n:[0,1,2,1,0,N,4,N,3,2,1,2,0,N,N,N]},dalgali:{ad:'Dalgalı',n:[0,N,2,N,4,N,2,N,0,N,-1,N,0,N,2,N]}};
+const SESLER={synth:'Synth',piyano:'Piyano',gitar:'Elektro Gitar',baglama:'Bağlama',keman:'Keman',flut:'Flüt',zurna:'Zurna',zil:'Zil'};
+const BASLAR={klasik:{ad:'Klasik',p:[[0,0,0,2.5],[6,0,0,2.5],[8,0,0,2.5],[14,0,0,2.5]]},sade:{ad:'Sade',p:[[0,0,0,7],[8,0,0,7]]},yuruyen:{ad:'Yürüyen',p:[[0,0,0,3],[4,2,0,3],[8,4,0,3],[12,2,0,3]]},atlayan:{ad:'Atlayan',p:[[0,0,0,2],[3,0,1,2],[6,0,0,2],[8,0,0,2],[11,0,1,2],[14,0,0,2]]}};
+const TONLAR=[['Do',0],['Re',2],['Mi',4],['Fa',5],['Sol',-5],['La',-3],['Si',-1]];
+const VOKS={yok:'Söz yok',ada:'Vokalist söylesin',ben:'Ben söyleyeceğim'};
+const SOZBANK={
+ Rock:['Yol uzun ama durmak yok','Gitarım elimde yanıyor','Bu gece sahne bizim','Sesimiz duvarları yıkar','Hız kesmeden devam','Kalbim davul gibi atıyor','Işıklar sönse de çalarız','Bitmeyen bir yolculuk bu'],
+ Pop:['Bu şarkı senin için','Dans et benimle bu gece','Gülüşün aklımda kaldı','Yaz bitmesin hiç','Her yerde seni ararım','Nakaratı birlikte söyle','Kalbim pır pır ediyor','Bu an hiç bitmesin'],
+ Rap:['Mahalleden çıktık yola','Mikrofon bende söz bende','Her satır bir hikaye','Ritmi tut bırakma','Yazdım gece boyunca','Malkara\'dan selam olsun','Kafiyeler sıra sıra','Durmak yok yola devam'],
+ Elektronik:['Işıklar yanıyor','Pist bizim bu gece','Bas yükselsin','Ellerini kaldır','Durma dans et','Ses dalga dalga','Gece daha yeni başlıyor','Tekrar tekrar tekrar'],
+ Arabesk:['Gönlüm yine yaralı','Gurbet yolları uzun','Bir sen vardın bir de ben','Gözyaşım sel olur','Kader böyle yazmış','Unutamadım seni','Yağmur yağar içime','Hasretin yakar beni'],
+ Halay:['Halaya dur kardeşim','Mendil salla omuz omuza','Davul zurna çalsın','Düğün var bu gece','El ele tutuşalım','Köyden geldik şehre','Ayaklar yere vursun','Sabaha kadar oynayalım'],
+ Metal:['Karanlıkta yankı','Fırtına koptu','Ateşin içinden geçtik','Zincirleri kır','Gök gürlesin','Duvarlar titresin','Sessizlik yok artık','Son ses bağır'],
+ Reggaeton:['Yavaş yavaş yaklaş','Sıcak bir gece','Omuzlar sağa sola','Deniz kenarında','Bu ritim seni çağırır','Bir daha bir daha','Güneş batarken','Hadi gel dans edelim'],
+ 'Lo-fi':['Yağmur camda','Kahvem soğudu','Sessiz bir pazar','Kitap açık kaldı','Pencere kenarında','Şehir uyuyor','Yavaş yavaş akşam','Her şey sakin'],
+ Caz:['Gece yarısı kulübü','Bir fincan kahve lütfen','Piyano tuşları','Hafif bir esinti','Şapkamı eğdim','Ay ışığı yolda','Flüt uzaktan çalıyor','Şehir şarkı söylüyor']};
 const BAROFF=[0,3,4,2,0,3,4,0];
 const DECOR=[{id:'isik',ad:'Renkli Işıklar',p:80,b:.05},{id:'sis',ad:'Sis Makinesi',p:200,b:.08},{id:'pano',ad:'Logo Panosu',p:350,b:.10},{id:'ekran',ad:'Dev Ekran',p:900,b:.15},{id:'havai',ad:'Havai Fişek',p:2000,b:.22}];
 const INSTC=[{c:'#e74c3c',p:0},{c:'#2b2b2b',p:0},{c:'#f5f5f5',p:50},{c:'#4fb7ff',p:70},{c:'#2fbf9f',p:90},{c:'#b07a4a',p:120},{c:'#ffd166',p:200},{c:'#b98cff',p:250}];
@@ -767,7 +810,7 @@ const CIDX=id=>CITIES.findIndex(c=>c.id===id);
 const lvlOf=f=>1+Math.floor(Math.sqrt(f/25));
 const lvlMin=l=>(l-1)*(l-1)*25;
 function taste(c){let h=0;for(const ch of c.id)h=h*31+ch.charCodeAt(0);return GK[h%GK.length]}
-const CTASTE={mlk:'Arabesk',ist:'Pop',izm:'Rock',ank:'Rap',ant:'Elektronik',edi:'Arabesk',bod:'Elektronik'};
+const CTASTE={mlk:'Halay',ist:'Pop',izm:'Rock',ank:'Rap',ant:'Reggaeton',edi:'Arabesk',bod:'Elektronik',esk:'Lo-fi',can:'Caz',kap:'Metal'};
 const tasteOf=c=>CTASTE[c.id]||taste(c);
 const VNAMES={mlk:['Çarşı Kafe','Malkara Meydanı','Ayçiçeği Festivali'],ist:['Kadıköy Bar','Harbiye Açıkhava','Stadyum'],izm:['Alsancak Bar','Kordon Sahnesi','Fuar Alanı'],ank:['Tunalı Bar','Kızılay Meydanı','Arena'],ant:['Kaleiçi Bar','Sahil Sahnesi','Plaj Festivali'],edi:['Kaleiçi Kafe','Selimiye Meydanı','Kakava Festivali'],bur:['Kafe Sahnesi','Kent Meydanı','Uludağ Festivali'],can:['Kordon Bar','Saat Kulesi Meydanı','Gençlik Festivali'],bod:['Marina Bar','Kale Sahnesi','Plaj Partisi'],kap:['Mağara Kafe','Göreme Sahnesi','Balon Festivali']};
 function sceneFor(n,t){if(/Stadyum/.test(n))return 6;if(/Arena|Salon/.test(n))return 5;if(/Bar/.test(n))return 2;if(/Festival|Parti|Fuar/.test(n))return 4;if(t===0)return 1;return 3}
@@ -788,7 +831,9 @@ const fresh=(s,c)=>Math.max(.4,1-.15*(S.sp[freshKey(s,c)]||0));
 const busCost=(a,b)=>Math.round((10+dist(a,b)*.12)*BUSES[S.bus||0].cs);
 const busMs=(a,b)=>Math.round((2500+dist(a,b)*11)*BUSES[S.bus||0].sp);
 
-function quality(s){const g=GENRES[s.genre];let q=40;const d=Math.abs(s.bpm-g.bpm);q+=d===0?20:d<=10?12:d<=20?6:0;q+=s.drum===g.drum?20:s.drum===g.drum2?8:0;q+=s.mel===g.mel?20:s.mel===g.mel2?8:0;return Math.min(100,q)}
+function quality(s){const g=GENRES[s.genre];let q=30;const d=Math.abs(s.bpm-g.bpm);q+=d===0?20:d<=10?12:d<=20?6:0;q+=s.drum===g.drum?20:s.drum===g.drum2?8:0;q+=s.mel===g.mel?15:s.mel===g.mel2?6:0;q+=(s.ses||'synth')===g.ses?15:0;return Math.min(100,q)}
+const lyrLines=s=>(s.lyr||[]).filter(x=>x&&x.trim()).length;
+const hasLyr=s=>lyrLines(s)>=2&&s.voc&&s.voc!=='yok';
 function qInfo(q){return q>=100?{t:'HIT',c:'#ffd166',fg:'#2a1300'}:q>=80?{t:'Çok iyi',c:'#4ade80',fg:'#06301a'}:q>=60?{t:'İyi',c:'#7ec8ff',fg:'#0b2a44'}:{t:'Zayıf',c:'rgba(255,255,255,.25)',fg:'#fff'}}
 const qChip=q=>{const i=qInfo(q);return `<span class="chip" style="background:${i.c};color:${i.fg}">${i.t}</span>`};
 
@@ -973,7 +1018,7 @@ function busTick(){cancelAnimationFrame(busRaf);const step=()=>{if(!S||!S.travel
   busRaf=requestAnimationFrame(step)};busRaf=requestAnimationFrame(step)}
 function pickSong(ci,vi){const c=CITIES[ci],v=venues(ci)[vi],tst=tasteOf(c);
  if(!S.songs.length){sheet(`<div class="in" style="text-align:center;padding-top:22px"><button class="xbtn" onclick="closeSheet()">${I2('x')}</button><div class="big-ic">${I2('disc')}</div><h2 class="title" style="margin-top:10px">Çalacak şarkınız yok</h2><p class="mut">Önce stüdyoda bir şarkı yapıp plak basın.</p><button class="btn" style="width:100%" onclick="closeSheet();openStudyo()">${I2('note')} Stüdyoya Git</button></div>`);return}
- sheet(`<div class="in"><button class="xbtn" onclick="openCity(${ci})">${I2('back')}</button><h2 class="title">${esc(v.n)}</h2><p class="sm" style="margin:0">Hangi şarkıyı çalalım? ${c.n} ${tst} sever.</p>`+S.songs.map((s,si)=>`<div class="evc"><div class="ico" style="overflow:hidden;padding:0">${albumArt(s)}</div><div><b>${esc(s.name)}</b><span class="sm">${s.genre} · ${s.bpm} BPM</span><div style="margin-top:4px;display:flex;gap:4px">${qChip(s.q)}${s.genre===tst?`<span class="chip gold">${I2('heart')} Şehir sever</span>`:''}${eventOf(c.id)&&eventOf(c.id).genre===s.genre?`<span class="chip gold">${I2('star')} Gece</span>`:''}${fresh(s,c)<1?`<span class="chip" style="background:rgba(239,68,68,.14);color:#b91c1c">Eskidi %${Math.round(fresh(s,c)*100)}</span>`:`<span class="chip ok">Yeni</span>`}</div></div><button class="btn sm go" onclick="startConcert(${ci},${vi},${si})">${I2('play')} Çal</button></div>`).join('')+`</div>`)}
+ sheet(`<div class="in"><button class="xbtn" onclick="openCity(${ci})">${I2('back')}</button><h2 class="title">${esc(v.n)}</h2><p class="sm" style="margin:0">Hangi şarkıyı çalalım? ${c.n} ${tst} sever.</p>`+S.songs.map((s,si)=>`<div class="evc"><div class="ico" style="overflow:hidden;padding:0">${albumArt(s)}</div><div><b>${esc(s.name)}</b><span class="sm">${s.genre} · ${s.bpm} BPM</span><div style="margin-top:4px;display:flex;gap:4px">${qChip(s.q)}${s.genre===tst?`<span class="chip gold">${I2('heart')} Şehir sever</span>`:''}${eventOf(c.id)&&eventOf(c.id).genre===s.genre?`<span class="chip gold">${I2('star')} Gece</span>`:''}${hasLyr(s)?`<span class="chip">${I2('mic')} Sözlü</span>`:''}${fresh(s,c)<1?`<span class="chip" style="background:rgba(239,68,68,.14);color:#b91c1c">Eskidi %${Math.round(fresh(s,c)*100)}</span>`:`<span class="chip ok">Yeni</span>`}</div></div><button class="btn sm go" onclick="startConcert(${ci},${vi},${si})">${I2('play')} Çal</button></div>`).join('')+`</div>`)}
 
 /* ================= grup (giydirme) ================= */
 const GS={m:1,cat:'hair'};
@@ -1016,7 +1061,7 @@ function pickItem(cat,k){if(!owns(cat,k)){spend(priceOf(cat,k),itemName(cat,k),(
 
 /* ================= stüdyo ================= */
 const ST={cat:'tarz',d:null};
-function openStudyo(){show('studyo');if(!ST.d)ST.d={name:'Şarkı '+(S.songs.length+1),genre:S.genre,bpm:120,drum:'duz',mel:'yukselen'};renderStudyo();if(!S.tut.studyo)setTimeout(()=>tut(TUT_STUDYO(),()=>{S.tut.studyo=true;save()}),120)}
+function openStudyo(){show('studyo');if(ST.d&&!ST.d.lyr)Object.assign(ST.d,{id:Date.now(),ses:'synth',bas:'klasik',ton:0,lyr:['','','','','','','',''],voc:'yok'});if(!ST.d)ST.d={id:Date.now(),name:'Şarkı '+(S.songs.length+1),genre:S.genre,bpm:120,drum:'duz',mel:'yukselen',ses:'synth',bas:'klasik',ton:0,lyr:['','','','','','','',''],voc:'yok'};if(ST.d.voc==='ben')voxLoad(ST.d.id).then(()=>{if($('#studyo').classList.contains('on'))renderStudyo()});renderStudyo();if(!S.tut.studyo)setTimeout(()=>tut(TUT_STUDYO(),()=>{S.tut.studyo=true;save()}),120)}
 function renderStudyo(){const d=ST.d,g=GENRES[d.genre],dr=DRUMS[d.drum],ml=MELS[d.mel];
  let grid=`<span class="lb">Davul</span>`;for(let i=0;i<16;i++){const k=dr.k.includes(i),s=dr.s.includes(i),h=dr.h.includes(i);grid+=`<span class="pc${i%4===0?' b4':''}" data-s="${i}">${k?`<b style="width:62%;height:62%;background:#ff5a5f"></b>`:s?`<b style="width:50%;height:50%;background:#ffb300"></b>`:h?`<b style="width:24%;height:24%;background:rgba(255,255,255,.7)"></b>`:''}</span>`}
  grid+=`<span class="lb">Melodi</span>`;for(let i=0;i<16;i++){const n=ml.n[i];grid+=`<span class="pc${i%4===0?' b4':''}" data-s="${i}">${n!==null?`<i style="height:${30+n*10}%;background:${g.col}"></i>`:''}</span>`}
@@ -1026,31 +1071,76 @@ function renderStudyo(){const d=ST.d,g=GENRES[d.genre],dr=DRUMS[d.drum],ml=MELS[
  if(ST.cat==='davul')o=`<div class="togs">${Object.entries(DRUMS).map(([k,v])=>`<button class="tog${d.drum===k?' on':''}" onclick="setD('drum','${k}')">${v.ad}</button>`).join('')}</div>`;
  if(ST.cat==='melodi')o=`<div class="togs">${Object.entries(MELS).map(([k,v])=>`<button class="tog${d.mel===k?' on':''}" onclick="setD('mel','${k}')">${v.ad}</button>`).join('')}</div>`;
  if(ST.cat==='ad')o=`<input class="inp" maxlength="24" value="${esc(d.name)}" oninput="ST.d.name=this.value" onchange="renderStudyo()" aria-label="Şarkı adı">`;
+ if(ST.cat==='ton')o=`<div class="togs">${TONLAR.map(([t,v])=>`<button class="tog${(d.ton||0)===v?' on':''}" onclick="setD('ton',${v})">${t}</button>`).join('')}</div><p class="sm" style="margin-top:12px">Ton şarkının ne kadar ince ya da kalın duyulacağını belirler. Puanı etkilemez, zevkine göre seç.</p>`;
+ if(ST.cat==='ses')o=`<div class="togs">${Object.entries(SESLER).map(([k,t])=>`<button class="tog${d.ses===k?' on':''}" onclick="setD('ses','${k}')">${t}</button>`).join('')}</div><p class="sm" style="margin-top:12px">Melodiyi çalan enstrüman. Her tarzın sevdiği bir enstrüman var.</p>`;
+ if(ST.cat==='bas')o=`<div class="togs">${Object.entries(BASLAR).map(([k,v])=>`<button class="tog${d.bas===k?' on':''}" onclick="setD('bas','${k}')">${v.ad}</button>`).join('')}</div><p class="sm" style="margin-top:12px">Arkadaki kalın ses. Puanı etkilemez, şarkıya renk katar.</p>`;
+ if(ST.cat==='soz'){const vn=esc(vokal().name),has=VOXHAS[d.id];
+  o=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><span class="sm" style="flex:1">Her satır bir ölçü, 8 satıra kadar. Konserde sözler sahnede akar, sözlü şarkılar daha çok hayran getirir.</span><button class="btn ghost sm" onclick="randLyr()">${I2('sparkle')} Örnek söz</button></div>
+  <div style="display:grid;gap:6px">${d.lyr.map((l,i)=>`<input class="inp" style="padding:9px 12px;font-size:15px" maxlength="40" placeholder="${i+1}. satır" value="${esc(l)}" oninput="setLyr(${i},this.value)" onchange="renderStudyo()">`).join('')}</div>
+  <h3>Kim söylesin?</h3><div class="togs">${Object.entries(VOKS).map(([k,t])=>`<button class="tog${d.voc===k?' on':''}" onclick="ST.d.voc='${k}';SND.tap();renderStudyo()">${k==='ada'?vn+' söylesin':t}</button>`).join('')}</div>
+  ${d.voc==='ada'?`<p class="sm" style="margin-top:10px">${vn} sözleri telefonun konuşma sesiyle okur. Şarkı söyler gibi değil, okur gibi duyulur.</p>`:''}
+  ${d.voc==='ben'?`<div class="evc"><div class="ico">${I2('mic')}</div><div><b>${REC?'Kaydediliyor':has?'Kaydın hazır':'Kendi sesini kaydet'}</b><span class="sm" id="recInfo">${REC?'':has?'Dinle ile sesinle birlikte duyabilirsin':'Kulaklık takarsan beat kayda karışmaz. Bir ölçü sayıdan sonra başlar.'}</span></div>
+   <div class="go" style="display:flex;gap:6px">${REC?`<button class="btn sm" onclick="stopRec()">${I2('stop')} Bitir</button>`:`${has?`<button class="btn ghost sm" onclick="delRec()" aria-label="Kaydı sil">${I2('trash')}</button>`:''}<button class="btn sm" onclick="startRec()">${I2('mic')} ${has?'Yeniden':'Kaydet'}</button>`}</div></div>`:''}`}
  $('#studyo').innerHTML=`<div class="left glass"><div class="stagebg"></div><div class="topline"><div class="logo">Stüdyo</div><div class="sp"></div><span class="chip" style="background:${g.col}">${d.genre}</span></div>
  <div class="pads"><div style="font-size:22px;font-weight:900;margin-bottom:12px">${esc(d.name)}</div><div class="pgrid">${grid}</div>
- <div class="knobs"><div class="knob"><small>Tarz</small><b>${d.genre}</b></div><div class="knob"><small>Tempo</small><b>${d.bpm}</b></div><div class="knob"><small>Davul</small><b>${dr.ad}</b></div><div class="knob"><small>Melodi</small><b>${ml.ad}</b></div></div></div>
+ <div class="lyr" id="lyrLine"></div>
+ <div class="knobs"><div class="knob"><small>Tempo</small><b>${d.bpm}</b></div><div class="knob"><small>Davul</small><b>${dr.ad}</b></div><div class="knob"><small>Melodi</small><b>${ml.ad}</b></div><div class="knob"><small>Enstrüman</small><b>${SESLER[d.ses||'synth']}</b></div><div class="knob"><small>Söz</small><b>${lyrLines(d)?VOKS[d.voc]==='Söz yok'?'Yazılı':d.voc==='ben'?'Senin sesin':esc(vokal().name):'Yok'}</b></div></div></div>
  <div style="height:14px"></div></div>
- <div class="right glass"><div class="cats">${[['tarz','Tarz'],['tempo','Tempo'],['davul','Davul'],['melodi','Melodi'],['ad','Şarkı Adı']].map(([k,t])=>`<button class="cat${ST.cat===k?' on':''}" onclick="ST.cat='${k}';SND.tap();renderStudyo()">${t}</button>`).join('')}</div>
+ <div class="right glass"><div class="cats">${[['tarz','Tarz'],['tempo','Tempo'],['davul','Davul'],['melodi','Melodi'],['ses','Enstrüman'],['bas','Bas'],['ton','Ton'],['soz','Söz'],['ad','Şarkı Adı']].map(([k,t])=>`<button class="cat${ST.cat===k?' on':''}" onclick="ST.cat='${k}';SND.tap();renderStudyo()">${t}</button>`).join('')}</div>
  <div class="opts"><p class="sm" style="margin:2px 2px 12px">Seç, dinle. Tarza tam oturan şarkılar HIT olur.</p>${o}</div>
  <div class="foot"><button class="btn ghost" style="flex:.55" onclick="SND.tap();stopPrev();openMain()">${I2('map')}</button><button class="btn ghost" data-play="draft" onclick="togglePrev('draft')"></button><button class="btn" onclick="pressSong()">${I2('disc')} Plak Bas</button></div></div>`;
  updPlay()}
 function setD(k,v){ST.d[k]=v;renderStudyo();previewSong(ST.d,'draft')}
 function stepBpm(x){const i=BPMS.indexOf(ST.d.bpm);ST.d.bpm=BPMS[Math.max(0,Math.min(BPMS.length-1,i+x))];renderStudyo();previewSong(ST.d,'draft')}
-function scheduleSong(s,t0,bars,out){const g=GENRES[s.genre],dr=DRUMS[s.drum],ml=MELS[s.mel],st=60/s.bpm/4,notes=[];let last=-9;
+function scheduleSong(s,t0,bars,out){const g=GENRES[s.genre]||GENRES.Pop,dr=DRUMS[s.drum]||DRUMS.duz,ml=MELS[s.mel]||MELS.yukselen,st=60/s.bpm/4,notes=[],ses=s.ses||'synth',bp=(BASLAR[s.bas]||BASLAR.klasik).p,tn=s.ton||0;let last=-9;
+ const hv=s.drum==='lofi'||s.drum==='swing'?.08:.15;
  for(let b=0;b<bars;b++){const off=BAROFF[b%8];for(let i=0;i<16;i++){const t=t0+(b*16+i)*st;
-  if(dr.k.includes(i))kick(t,out);if(dr.s.includes(i))noise(t,out,.18,.45,'highpass',1200);if(dr.h.includes(i))noise(t,out,.05,.15,'highpass',7000);
-  if([0,6,8,14].includes(i))tone(mf(degMidi(g,off)-12),t,st*2.5,'sawtooth',.13,out);
-  const n=ml.n[i];if(n!==null){tone(mf(degMidi(g,n+off)),t,st*1.8,g.wave,g.vol,out);if(t-last>=.22){notes.push({t,lane:((n+off)%4+4)%4,hit:0});last=t}}}}
+  if(dr.k.includes(i))kick(t,out);if(dr.s.includes(i))noise(t,out,.18,.45,'highpass',1200);if(dr.h.includes(i))noise(t,out,.05,hv,'highpass',7000);
+  for(const [bs,bd,bo,bl] of bp)if(bs===i)tone(mf(degMidi(g,off+bd)-12+12*bo+tn),t,st*bl,'sawtooth',.13,out);
+  const n=ml.n[i];if(n!==null){play(ses,mf(degMidi(g,n+off)+tn),t,st*1.8,out);if(t-last>=.22){notes.push({t,lane:((n+off)%4+4)%4,hit:0});last=t}}}}
  return notes}
 function degMidi(g,deg){const n=g.scale.length,o=Math.floor(deg/n),i=((deg%n)+n)%n;return g.root+g.scale[i]+12*o}
-function stopPrev(){if(prev){try{prev.g.disconnect()}catch(e){}prev=null}updPlay()}
-function previewSong(s,key){ac();if(prev){try{prev.g.disconnect()}catch(e){}}const g=AC.createGain();g.connect(MASTER);const t0=AC.currentTime+.08;scheduleSong(s,t0,4,g);prev={g,t0,bpm:s.bpm,end:t0+64*60/s.bpm/4,key};updPlay();requestAnimationFrame(playhead)}
+/* vokal: kayıtlar IndexedDB'de */
+let IDB=null;
+function idb(){return IDB||(IDB=new Promise((res,rej)=>{const r=indexedDB.open('sahne_ses',1);r.onupgradeneeded=()=>r.result.createObjectStore('vox');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}))}
+async function idbGet(k){try{const d=await idb();return await new Promise(r=>{const q=d.transaction('vox').objectStore('vox').get(k);q.onsuccess=()=>r(q.result);q.onerror=()=>r(null)})}catch(e){return null}}
+async function idbPut(k,v){try{const d=await idb();await new Promise(r=>{const t=d.transaction('vox','readwrite');t.objectStore('vox').put(v,k);t.oncomplete=r;t.onerror=r})}catch(e){}}
+async function idbDel(k){try{const d=await idb();await new Promise(r=>{const t=d.transaction('vox','readwrite');t.objectStore('vox').delete(k);t.oncomplete=r;t.onerror=r})}catch(e){}}
+const VOXBUF={},VOXHAS={};
+async function voxLoad(id){if(VOXBUF[id])return VOXBUF[id];const v=await idbGet(id);if(!v){VOXHAS[id]=false;return null}VOXHAS[id]=true;try{ac();const buf=await AC.decodeAudioData(await v.blob.arrayBuffer());VOXBUF[id]={buf,lead:v.lead};return VOXBUF[id]}catch(e){return null}}
+function trVoice(){const vs=speechSynthesis.getVoices();return vs.find(v=>/^tr/i.test(v.lang))||null}
+function scheduleVocals(s,t0,bars,out){const h={tms:[],src:null,stop(){this.tms.forEach(clearTimeout);if(this.src)try{this.src.stop()}catch(e){}if(window.speechSynthesis)speechSynthesis.cancel()}};
+ if(!s.voc||s.voc==='yok'||!lyrLines(s))return h;const bar=16*60/s.bpm/4;
+ if(s.voc==='ada'&&window.speechSynthesis){const v=trVoice(),ml=MELS[s.mel]||MELS.yukselen;
+  for(let b=0;b<bars;b++){const line=(s.lyr[b%8]||'').trim();if(!line)continue;const ms=(t0+b*bar-AC.currentTime)*1000;
+   h.tms.push(setTimeout(()=>{const u=new SpeechSynthesisUtterance(line);u.lang='tr-TR';if(v)u.voice=v;u.rate=Math.min(1.5,Math.max(.85,line.length/(bar*11)));const n=ml.n.find(x=>x!==null)||0;u.pitch=Math.min(2,1.1+((n+BAROFF[b%8])%5)*.15);u.volume=1;speechSynthesis.speak(u)},Math.max(0,ms)))}}
+ if(s.voc==='ben'){const vb=VOXBUF[s.id];if(vb){const src=AC.createBufferSource(),gg=AC.createGain();gg.gain.value=1.6;src.buffer=vb.buf;src.connect(gg);gg.connect(out);const st=t0-vb.lead;if(st>=AC.currentTime)src.start(st);else src.start(AC.currentTime,AC.currentTime-st);h.src=src}}
+ return h}
+function lyricAt(s,t0,now){if(!s.lyr||now<t0)return '';const b=Math.floor((now-t0)/(16*60/s.bpm/4));return (s.lyr[b%8]||'').trim()}
+function stopPrev(){if(prev){try{prev.g.disconnect()}catch(e){}if(prev.vh)prev.vh.stop();prev=null}updPlay();const l=$('#lyrLine');if(l)l.textContent=''}
+async function previewSong(s,key){ac();if(prev){try{prev.g.disconnect()}catch(e){}if(prev.vh)prev.vh.stop()}if(s.voc==='ben')await voxLoad(s.id);const bars=lyrLines(s)&&s.voc!=='yok'?8:4;const g=AC.createGain();g.connect(MASTER);const t0=AC.currentTime+.1;scheduleSong(s,t0,bars,g);const vh=scheduleVocals(s,t0,bars,g);prev={g,t0,bpm:s.bpm,end:t0+bars*16*60/s.bpm/4,key,vh,s};updPlay();requestAnimationFrame(playhead)}
 function togglePrev(key){if(prev&&prev.key===key)stopPrev();else previewSong(key==='draft'?ST.d:S.songs[+key],key)}
 function playhead(){document.querySelectorAll('.pc.on').forEach(c=>c.classList.remove('on'));if(!prev)return;const now=AC.currentTime;if(now>prev.end){prev=null;updPlay();return}
- const i=Math.floor((now-prev.t0)/(60/prev.bpm/4));if(i>=0&&prev.key==='draft')document.querySelectorAll(`.pc[data-s="${i%16}"]`).forEach(c=>c.classList.add('on'));requestAnimationFrame(playhead)}
+ const i=Math.floor((now-prev.t0)/(60/prev.bpm/4));if(i>=0&&prev.key==='draft')document.querySelectorAll(`.pc[data-s="${i%16}"]`).forEach(c=>c.classList.add('on'));const l=$('#lyrLine');if(l)l.textContent=lyricAt(prev.s,prev.t0,now);requestAnimationFrame(playhead)}
 function updPlay(){document.querySelectorAll('[data-play]').forEach(b=>{const on=prev&&prev.key===b.dataset.play;b.innerHTML=on?I2('stop')+' Durdur':I2('play')+' Dinle'});
  document.querySelectorAll('.tt-disc').forEach(g=>g.classList.toggle('spin',!!(prev&&prev.key!=='draft')))}
-function pressSong(){const d=ST.d,name=d.name.trim()||('Şarkı '+(S.songs.length+1));const s={id:Date.now(),name,genre:d.genre,bpm:d.bpm,drum:d.drum,mel:d.mel,plays:0};s.q=quality(s);S.songs.push(s);save();stopPrev();ST.d=null;
+let REC=null;
+async function startRec(){const d=ST.d;if(!lyrLines(d)){SND.no();toast('Önce en az iki satır söz yaz');return}
+ if(!navigator.mediaDevices||!window.MediaRecorder){modal(`<div class="big-ic">${I2('mic')}</div><h2>Mikrofon yok</h2><p>Bu tarayıcı ses kaydına izin vermiyor. Safari ya da Chrome ile, oyunun internet linkinden açmayı dene.</p><button class="btn" style="width:100%" onclick="mdo(-1)">Tamam</button>`);return}
+ let stream;try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})}catch(e){modal(`<div class="big-ic">${I2('mic')}</div><h2>Mikrofon izni gerekli</h2><p>Kendi sesini kaydetmek için mikrofona izin vermen lazım.</p><button class="btn" style="width:100%" onclick="mdo(-1)">Tamam</button>`);return}
+ ac();stopPrev();const chunks=[],mr=new MediaRecorder(stream);mr.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+ const bars=8,bar=16*60/d.bpm/4;
+ mr.onstart=()=>{const r0=AC.currentTime,t0=r0+bar;const g=AC.createGain();g.connect(MASTER);scheduleSong(d,t0,bars,g);REC={mr,stream,g,t0,r0,end:t0+bars*bar,d};renderStudyo();recTick()};
+ mr.onstop=async()=>{stream.getTracks().forEach(t=>t.stop());const r=REC;REC=null;try{r.g.disconnect()}catch(e){}const blob=new Blob(chunks,{type:mr.mimeType||'audio/webm'});await idbPut(d.id,{blob,lead:r.t0-r.r0});delete VOXBUF[d.id];VOXHAS[d.id]=true;SND.win();toast('Kayıt hazır');renderStudyo()};
+ mr.start()}
+function recTick(){if(!REC)return;const now=AC.currentTime,l=$('#lyrLine'),c=$('#recInfo');if(l)l.textContent=now<REC.t0?'Hazır ol... '+Math.ceil(REC.t0-now):lyricAt(REC.d,REC.t0,now);if(c)c.textContent='Kayıt: '+Math.max(0,Math.ceil(REC.end-now))+' sn';
+ const i=Math.floor((now-REC.t0)/(60/REC.d.bpm/4));document.querySelectorAll('.pc.on').forEach(x=>x.classList.remove('on'));if(i>=0)document.querySelectorAll(`.pc[data-s="${i%16}"]`).forEach(x=>x.classList.add('on'));
+ if(now>REC.end+.2){REC.mr.stop();return}requestAnimationFrame(recTick)}
+function stopRec(){if(REC)REC.mr.stop()}
+async function delRec(){await idbDel(ST.d.id);delete VOXBUF[ST.d.id];VOXHAS[ST.d.id]=false;renderStudyo()}
+function randLyr(){const b=SOZBANK[ST.d.genre]||SOZBANK.Pop,arr=[...b].sort(()=>Math.random()-.5);ST.d.lyr=arr.slice(0,8);if(ST.d.voc==='yok')ST.d.voc='ada';SND.tap();renderStudyo()}
+function setLyr(i,v){ST.d.lyr[i]=v}
+function pressSong(){const d=ST.d,name=d.name.trim()||('Şarkı '+(S.songs.length+1));if(REC){toast('Önce kaydı bitir');return}if(d.voc==='ben'&&!VOXHAS[d.id]){d.voc=lyrLines(d)?'ada':'yok'}const s={id:d.id,name,genre:d.genre,bpm:d.bpm,drum:d.drum,mel:d.mel,ses:d.ses,bas:d.bas,ton:d.ton,lyr:[...d.lyr],voc:lyrLines(d)?d.voc:'yok',plays:0};s.q=quality(s);S.songs.push(s);save();stopPrev();ST.d=null;
  const i=qInfo(s.q);SND.win();PL.sel=S.songs.length-1;openPlak();modal(`<div style="width:150px;margin:0 auto;border-radius:18px;overflow:hidden">${albumArt(s)}</div><h2>${esc(name)}</h2><p>Plak basıldı. ${s.q>=100?'Bu bir HIT! Tarza tam oturdu.':s.q>=80?'Çok iyi olmuş, az kalsın HIT.':s.q>=60?'Fena değil ama tarza tam oturmuyor.':'Bu tarza pek uymadı, parçaları değiştirip dene.'}</p><div style="margin:4px 0 12px">${qChip(s.q)}</div><button class="btn" style="width:100%" onclick="mdo(-1)">Tamam</button>`)}
 
 /* ================= plaklar ================= */
@@ -1062,9 +1152,9 @@ function renderPlak(){if(PL.sel>=S.songs.length)PL.sel=Math.max(0,S.songs.length
   <div class="foot"><button class="btn ghost" style="flex:.55" onclick="SND.tap();stopPrev();openMain()">${I2('map')}</button><button class="btn ghost" style="flex:.55" onclick="askDel()">${I2('trash')}</button><button class="btn" data-play="${PL.sel}" onclick="togglePrev('${PL.sel}')"></button></div>`
   :`<div class="opts" style="display:grid;place-items:center;text-align:center"><div><div class="big-ic">${I2('disc')}</div><h2 class="title" style="margin-top:12px">Raf boş</h2><p class="mut">Stüdyoda yaptığın her şarkı burada plak olur.</p><button class="btn" onclick="openStudyo()">${I2('note')} Stüdyoya Git</button></div></div><div class="foot"><button class="btn ghost" onclick="openMain()">${I2('map')} Haritaya Dön</button></div>`;
  $('#plak').innerHTML=`<div class="left glass"><div class="stagebg"></div><div class="topline"><div class="logo">Plaklar</div></div><div class="artbox">${turntable(s)}</div>
- ${s?`<div style="position:relative;padding:0 16px 16px;text-align:center"><div style="font-size:22px;font-weight:900">${esc(s.name)}</div><div class="sm">${s.genre} · ${s.bpm} BPM · ${DRUMS[s.drum].ad} · ${MELS[s.mel].ad}</div><div style="margin-top:6px;display:flex;gap:6px;justify-content:center">${qChip(s.q)}<span class="chip">${I2('mic')} ${s.plays||0} konser</span></div></div>`:''}</div>
+ ${s?`<div style="position:relative;padding:0 16px 16px;text-align:center"><div style="font-size:22px;font-weight:900">${esc(s.name)}</div><div class="sm">${s.genre} · ${s.bpm} BPM · ${(DRUMS[s.drum]||DRUMS.duz).ad} · ${(MELS[s.mel]||MELS.yukselen).ad} · ${SESLER[s.ses||'synth']}</div>${hasLyr(s)?`<div class="lyr" id="lyrLine" style="margin:8px 0 0;min-height:22px"></div>`:''}<div style="margin-top:6px;display:flex;gap:6px;justify-content:center">${qChip(s.q)}<span class="chip">${I2('mic')} ${s.plays||0} konser</span></div></div>`:''}</div>
  <div class="right glass">${right}</div>`;updPlay()}
-function askDel(){const s=S.songs[PL.sel];if(!s)return;ask('trash','Plak silinsin mi?',`${s.name} raftan kaldırılacak.`,'Sil',()=>{stopPrev();S.songs.splice(PL.sel,1);save();renderPlak()},true)}
+function askDel(){const s=S.songs[PL.sel];if(!s)return;ask('trash','Plak silinsin mi?',`${s.name} raftan kaldırılacak.`,'Sil',()=>{stopPrev();idbDel(s.id);S.songs.splice(PL.sel,1);save();renderPlak()},true)}
 
 /* ================= mağaza ================= */
 const MG={cat:'dekor'};
@@ -1095,12 +1185,13 @@ function startConcert(ci,vi,si){const c=CITIES[ci],v=venues(ci)[vi],s=S.songs[si
  G={c,ci,vi,v,s,out:null,notes:[],t0:1e9,att,fill,hype:40,hs:0,hn:0,parts:[],score:0,combo:0,maxc:0,p:0,gd:0,ok:0,miss:0,end:1e9,fx:[],flash:[-9,-9,-9,-9],done:false,wait:true};
  show('concert');
  $('#concert').innerHTML=`<div class="left glass" style="padding:0;background:#140a26"><div class="artbox" style="border-radius:24px;overflow:hidden">${stageSVG(v.scene,true,'xMidYMax meet',fill,60/s.bpm)}</div>
- <div class="brief" style="position:absolute;left:0;right:0;top:0"><button class="xbtn" style="position:static;flex:none" onclick="quitConcert()" aria-label="Sahneden in">${I2('x')}</button><div style="flex:1;min-width:0"><b style="display:block">${esc(v.n)} · ${c.n}</b><span class="sm">${esc(s.name)} · ${att}/${fmt(v.cap)} seyirci</span><div class="hype"><i id="hy"></i></div></div><div class="score"><span id="hs">0</span><small id="hc">kombo yok</small></div></div></div>
+ <div class="brief" style="position:absolute;left:0;right:0;top:0"><button class="xbtn" style="position:static;flex:none" onclick="quitConcert()" aria-label="Sahneden in">${I2('x')}</button><div style="flex:1;min-width:0"><b style="display:block">${esc(v.n)} · ${c.n}</b><span class="sm">${esc(s.name)} · ${att}/${fmt(v.cap)} seyirci</span><div class="hype"><i id="hy"></i></div></div><div class="score"><span id="hs">0</span><small id="hc">kombo yok</small></div></div>
+ <div class="karaoke" id="kar"></div></div>
  <div class="right glass"><canvas id="cv"></canvas></div>`;
  $('#cv').addEventListener('pointerdown',e=>{e.preventDefault();const r=e.currentTarget.getBoundingClientRect();hitLane(Math.min(3,Math.max(0,Math.floor((e.clientX-r.left)/r.width*4))))});
  if(!S.tut.konser)setTimeout(()=>tut(TUT_KONSER(),()=>{S.tut.konser=true;save();beginConcert()}),60);else beginConcert()}
-function beginConcert(){if(!G||G.done)return;ac();const out=AC.createGain();out.connect(MASTER);const t0=AC.currentTime+2.4,notes=scheduleSong(G.s,t0,8,out);
- Object.assign(G,{out,notes,t0,end:notes[notes.length-1].t+1.2,wait:false});requestAnimationFrame(loop)}
+async function beginConcert(){if(!G||G.done)return;ac();if(G.s.voc==='ben')await voxLoad(G.s.id);if(!G||G.done)return;const out=AC.createGain();out.connect(MASTER);const t0=AC.currentTime+2.4,notes=scheduleSong(G.s,t0,8,out),vh=scheduleVocals(G.s,t0,8,out);
+ Object.assign(G,{out,notes,t0,vh,end:notes[notes.length-1].t+1.2,wait:false});requestAnimationFrame(loop)}
 function hitLane(l){if(!G||G.done)return;const now=AC.currentTime;G.flash[l]=now;let best=null,bd=.17;
  for(const n of G.notes){if(n.hit||n.lane!==l)continue;const d=Math.abs(n.t-now);if(d<bd){bd=d;best=n}if(n.t-now>.2)break}
  if(!best)return;let j,pts;if(bd<.05){j='Mükemmel';pts=100;G.p++}else if(bd<.1){j='Süper';pts=70;G.gd++}else{j='İyi';pts=40;G.ok++}
@@ -1122,13 +1213,13 @@ function loop(){if(!G||G.done)return;const now=AC.currentTime,cv=$('#cv');if(!cv
  G.fx=G.fx.filter(f=>now-f.t<(f.l<0?1:.6));
  for(const f of G.fx){c.globalAlpha=1-(now-f.t)/.6;c.fillStyle=f.txt==='Kaçtı'?(M.dark?'rgba(255,255,255,.5)':'rgba('+M.laneRGB+',.35)'):(M.dark?'#fff':M.ink);c.font='900 16px '+font;c.textAlign='center';if(f.l<0){c.globalAlpha=Math.max(0,1-(now-f.t));c.fillStyle=M.dark?'#ffd166':M.acc;c.font='900 34px '+font;c.fillText(f.txt,W/2,H*.35-(now-f.t)*30)}else c.fillText(f.txt,pad+f.l*lw+lw/2,hy-40-(now-f.t)*60);c.globalAlpha=1}
  if(now<G.t0){c.fillStyle=M.dark?'#fff':M.acc;c.font='900 64px '+font;c.textAlign='center';c.fillText(Math.ceil(G.t0-now),W/2,H/2)}
- $('#hs').textContent=fmt(G.score);const hyb=$('#hy');if(hyb)hyb.style.width=G.hype+'%';const sg=$('#stg');if(sg)sg.classList.toggle('hot',G.hype>55);$('#hc').textContent=G.combo>1?G.combo+' kombo':'kombo yok';
+ const kr=$('#kar');if(kr){const ly=lyricAt(G.s,G.t0,now);kr.textContent=ly;kr.style.opacity=ly?1:0}$('#hs').textContent=fmt(G.score);const hyb=$('#hy');if(hyb)hyb.style.width=G.hype+'%';const sg=$('#stg');if(sg)sg.classList.toggle('hot',G.hype>55);$('#hc').textContent=G.combo>1?G.combo+' kombo':'kombo yok';
  if(now>G.end){finishConcert();return}requestAnimationFrame(loop)}
-function quitConcert(){if(TUT)tutEnd(true,true);if(G){G.done=true;try{G.out&&G.out.disconnect()}catch(e){}}G=null;openMain()}
-function finishConcert(){G.done=true;const g=G,s=g.s,v=g.v,c=g.c,tot=g.notes.length;try{g.out.disconnect()}catch(e){}
+function quitConcert(){if(TUT)tutEnd(true,true);if(G){if(G.vh)G.vh.stop();G.done=true;try{G.out&&G.out.disconnect()}catch(e){}}G=null;openMain()}
+function finishConcert(){G.done=true;const g=G,s=g.s,v=g.v,c=g.c,tot=g.notes.length;try{g.out.disconnect()}catch(e){}if(g.vh)g.vh.stop();const lm=hasLyr(s)?(s.voc==='ben'?1.3:1.2):1;
  const acc=(g.p+g.gd*.7+g.ok*.4)/tot,stars=acc>=.9?3:acc>=.7?2:acc>=.4?1:0,bonus=decorBonus(),tm=s.genre===tasteOf(c)?1.5:1,own=s.genre===S.genre?1.2:1;
  const ev=eventOf(c.id),em=ev&&ev.genre===s.genre,fr=fresh(s,c),hyA=g.hn?g.hs/g.hn:40,hm=.8+hyA/250,sk=skillMul();g.score=Math.round(g.score*sk);
- const money=Math.round(v.pay*(.4+acc)*(1+bonus)*(.5+.5*g.fill)*(em?1.5:1)),fans=Math.round(v.fg*acc*(s.q/100)*(1+bonus)*own*tm*(s.q>=100?1.5:1)*(em?2:1)*fr*hm);
+ const money=Math.round(v.pay*(.4+acc)*(1+bonus)*(.5+.5*g.fill)*(em?1.5:1)),fans=Math.round(v.fg*acc*(s.q/100)*(1+bonus)*own*tm*(s.q>=100?1.5:1)*(em?2:1)*fr*hm*lm);
  S.cfans[c.id]=cfans(c)+fans;S.sp[freshKey(s,c)]=(S.sp[freshKey(s,c)]||0)+1;
  const ups=[];S.members.forEach(m=>{const l0=memLv(m);m.xp=(m.xp||0)+10+Math.round(fans/2);if(memLv(m)>l0)ups.push(`${m.name} seviye ${memLv(m)}`)});
  const lt=[];for(const l of S.letters.list)if(!l.done&&letterMatch(l,s)){l.done=true;lt.push(l.who)}
@@ -1136,7 +1227,7 @@ function finishConcert(){G.done=true;const g=G,s=g.s,v=g.v,c=g.c,tot=g.notes.len
  const newC=CITIES.filter(x=>x.lv>lv0&&x.lv<=lv1).map(x=>x.n);G=null;openMain();SND.win();
  modal(`<div class="stars">${[0,1,2].map(i=>`<svg class="ic${i<stars?'':' off'}" viewBox="0 0 24 24">${ICONS.star}</svg>`).join('')}</div><h2>${fmt(g.score)} puan</h2><p style="margin-top:0">${esc(v.n)}, ${c.n}</p>
  <div style="text-align:left;margin:6px 0 10px"><div class="rrow"><span>Mükemmel</span><span>${g.p}</span></div><div class="rrow"><span>Süper</span><span>${g.gd}</span></div><div class="rrow"><span>İyi</span><span>${g.ok}</span></div><div class="rrow"><span>Kaçan</span><span>${g.miss}</span></div><div class="rrow"><span>En uzun kombo</span><span>${g.maxc}</span></div><div class="rrow"><span>Seyirci</span><span>${g.att} / ${fmt(v.cap)}</span></div><div class="rrow"><span>Ortalama coşku</span><span>%${Math.round(hyA)}</span></div><div class="rrow"><span>Şarkının tazeliği</span><span>%${Math.round(fr*100)}</span></div><div class="rrow"><span>Grup ustalığı</span><span>x${sk.toFixed(2)}</span></div></div>
- <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><span class="chip gold">${I2('coin')} +${fmt(money)}</span><span class="chip ok">${I2('heart')} +${fmt(fans)}</span>${tm>1?`<span class="chip ok">${c.n} bu tarzı sever</span>`:''}${em?`<span class="chip gold">${I2('star')} ${ev.genre} Gecesi</span>`:''}</div>${ups.length?`<p style="color:${M.acc};font-weight:800">${I2('up')} ${ups.map(esc).join(', ')}</p>`:''}
+ <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap"><span class="chip gold">${I2('coin')} +${fmt(money)}</span><span class="chip ok">${I2('heart')} +${fmt(fans)}</span>${tm>1?`<span class="chip ok">${c.n} bu tarzı sever</span>`:''}${em?`<span class="chip gold">${I2('star')} ${ev.genre} Gecesi</span>`:''}${lm>1?`<span class="chip ok">${I2('mic')} ${s.voc==='ben'?'Kendi sesin':'Sözlü şarkı'}</span>`:''}</div>${ups.length?`<p style="color:${M.acc};font-weight:800">${I2('up')} ${ups.map(esc).join(', ')}</p>`:''}
  ${lt.length?`<p>${lt.map(esc).join(', ')} isteğini duydu. Ödülünü mektuplardan al.</p>`:''}${lv1>lv0?`<p style="color:${M.acc}"><b>Seviye ${lv1}!</b>${newC.length?` Yeni şehir: ${newC.join(', ')}.`:''}</p>`:''}
  <button class="btn" style="width:100%;margin-top:8px" onclick="mdo(-1)">Haritaya Dön</button>`)}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){if($('#modal').classList.contains('on')){closeModal();return}if($('#sheet').classList.contains('on')){closeSheet();return}}if(!G||G.done||e.repeat)return;const i=['d','f','j','k'].indexOf(e.key.toLowerCase());if(i>=0){e.preventDefault();hitLane(i)}});

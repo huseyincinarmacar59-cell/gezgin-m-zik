@@ -1079,7 +1079,7 @@ function renderStudyo(){const d=ST.d,g=GENRES[d.genre],dr=DRUMS[d.drum],ml=MELS[
   o=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><span class="sm" style="flex:1">Her satır bir ölçü, 8 satıra kadar. Konserde sözler sahnede akar, sözlü şarkılar daha çok hayran getirir.</span><button class="btn ghost sm" onclick="randLyr()">${I2('sparkle')} Örnek söz</button></div>
   <div style="display:grid;gap:6px">${d.lyr.map((l,i)=>`<input class="inp" style="padding:9px 12px;font-size:15px" maxlength="40" placeholder="${i+1}. satır" value="${esc(l)}" oninput="setLyr(${i},this.value)" onchange="renderStudyo()">`).join('')}</div>
   <h3>Kim söylesin?</h3><div class="togs">${Object.entries(VOKS).map(([k,t])=>`<button class="tog${d.voc===k?' on':''}" onclick="ST.d.voc='${k}';SND.tap();renderStudyo()">${k==='ada'?vn+' söylesin':t}</button>`).join('')}</div>
-  ${d.voc==='ada'?`<p class="sm" style="margin-top:10px">${vn} sözleri kelime kelime, melodinin notalarına göre söyler. İlk dinlemede birkaç saniye hazırlanır. Gerçek insan sesi istersen "Ben söyleyeceğim" ile kendin kaydet.</p>`:''}
+  ${d.voc==='ada'?`<p class="sm" style="margin-top:10px">${vn} sözleri telefonun konuşma sesiyle okur.</p>`:''}
   ${d.voc==='ben'?`<div class="evc"><div class="ico">${I2('mic')}</div><div><b>${REC?'Kaydediliyor':has?'Kaydın hazır':'Kendi sesini kaydet'}</b><span class="sm" id="recInfo">${REC?'':has?'Dinle ile sesinle birlikte duyabilirsin':'Kulaklık takarsan beat kayda karışmaz. Bir ölçü sayıdan sonra başlar.'}</span></div>
    <div class="go" style="display:flex;gap:6px">${REC?`<button class="btn sm" onclick="stopRec()">${I2('stop')} Bitir</button>`:`${has?`<button class="btn ghost sm" onclick="delRec()" aria-label="Kaydı sil">${I2('trash')}</button>`:''}<button class="btn sm" onclick="startRec()">${I2('mic')} ${has?'Yeniden':'Kaydet'}</button>`}</div></div>`:''}`}
  $('#studyo').innerHTML=`<div class="left glass"><div class="stagebg"></div><div class="topline"><div class="logo">Stüdyo</div><div class="sp"></div>${ST.edit!==null?`<span class="chip gold">${I2('pen')} Düzenleniyor</span>`:''}<span class="chip" style="background:${g.col};color:#fff">${d.genre}</span></div>
@@ -1109,56 +1109,17 @@ async function idbPut(k,v){try{const d=await idb();await new Promise(r=>{const t
 async function idbDel(k){try{const d=await idb();await new Promise(r=>{const t=d.transaction('vox','readwrite');t.objectStore('vox').delete(k);t.oncomplete=r;t.onerror=r})}catch(e){}}
 const VOXBUF={},VOXHAS={};
 async function voxLoad(id){if(VOXBUF[id])return VOXBUF[id];const v=await idbGet(id);if(!v){VOXHAS[id]=false;return null}VOXHAS[id]=true;try{ac();const buf=await AC.decodeAudioData(await v.blob.arrayBuffer());VOXBUF[id]={buf,lead:v.lead};return VOXBUF[id]}catch(e){return null}}
-/* Ada'nın vokali: formant sentezi, heceleri melodinin notalarına oturtur */
-const FORM={a:[800,1250,2600],e:[520,1850,2600],ı:[380,1450,2450],i:[320,2300,3000],o:[480,850,2650],ö:[430,1550,2400],u:[350,850,2450],ü:[320,1650,2300]};
-const VOW='aeıioöuüâîû';
-function syllables(line){const out=[];let pend='';for(const ch of line.toLocaleLowerCase('tr')){if(VOW.includes(ch)){const v={'â':'a','î':'i','û':'u'}[ch]||ch;out.push({v,c:pend[0]||''});pend=''}else if(/[a-zçğşöü]/.test(ch))pend+=ch;else pend=''}return out}
-function singNote(v,c,f,t,dur,o){const F=FORM[v]||FORM.a,att=.035,rel=.09,end=t+Math.max(dur,.12);
- const env=AC.createGain();env.gain.setValueAtTime(0,t);env.gain.linearRampToValueAtTime(.5,t+att);env.gain.setValueAtTime(.5,end-rel);env.gain.linearRampToValueAtTime(0,end);
- const src=AC.createGain();src.gain.value=1;
- [[1,'sawtooth',1],[1.004,'sawtooth',.6],[1,'triangle',.5]].forEach(([d,type,a])=>{const os=AC.createOscillator(),og=AC.createGain();os.type=type;os.frequency.value=f*d;og.gain.value=a;
-  const l=AC.createOscillator(),lg=AC.createGain();l.frequency.value=5.3;lg.gain.setValueAtTime(0,t);lg.gain.linearRampToValueAtTime(f*.018,t+Math.min(.35,dur*.6));l.connect(lg);lg.connect(os.frequency);
-  os.frequency.setValueAtTime(f*d*.97,t);os.frequency.linearRampToValueAtTime(f*d,t+.06);os.connect(og);og.connect(src);os.start(t);os.stop(end+.05);l.start(t);l.stop(end+.05)});
- const sum=AC.createGain();sum.gain.value=.55;
- F.forEach((fr,i)=>{const bp=AC.createBiquadFilter();bp.type='bandpass';bp.frequency.value=fr*1.08;bp.Q.value=[6,9,12][i];const bg=AC.createGain();bg.gain.value=[1.6,.9,.45][i];src.connect(bp);bp.connect(bg);bg.connect(sum)});
- const lp=AC.createBiquadFilter();lp.type='lowpass';lp.frequency.value=4200;sum.connect(lp);lp.connect(env);env.connect(o);
- if(c&&'sşçzfhcj'.includes(c))noise(t-.03,o,.07,.05,'highpass',4500);else if(c&&'tkpbdgq'.includes(c))noise(t-.01,o,.025,.08,'bandpass',2200)}
-/* Ada'nın kelimeli vokali: eSpeak (Türkçe) ile her kelime seslendirilir, perdesi melodiye göre ayarlanır */
-let TTSP=null;
-function loadTTS(){if(window.MESPK)return Promise.resolve(true);if(TTSP)return TTSP;TTSP=new Promise(res=>{const sc=document.createElement('script');sc.src='mespeak-tr.js';sc.onload=()=>res(!!window.MESPK);sc.onerror=()=>{TTSP=null;res(false)};document.head.appendChild(sc)});return TTSP}
-const WORDBUF={},VOCPLAN={};
-const vocSig=s=>[s.id,s.genre,s.mel,s.bpm,s.ton||0,(s.lyr||[]).join('|')].join('#');
-async function wordBuf(w,p,sp){const k=w+'|'+p+'|'+sp;if(WORDBUF[k])return WORDBUF[k];
- const d=MESPK.speak('<speak><prosody range="x-low">'+w.replace(/[<>&]/g,'')+'</prosody></speak>',{ssml:true,pitch:p,speed:sp,variant:'f5',amplitude:120});if(!d)return null;
- const buf=await AC.decodeAudioData(d.slice(0));const ch=buf.getChannelData(0);let a=0,z=ch.length-1;while(a<ch.length&&Math.abs(ch[a])<.02)a++;while(z>a&&Math.abs(ch[z])<.02)z--;
- return WORDBUF[k]={buf,lead:a/buf.sampleRate,len:Math.max(.05,(z-a)/buf.sampleRate)}}
-async function prepVocals(s){if(s.voc!=='ada'||!lyrLines(s))return false;const sig=vocSig(s);if(VOCPLAN[sig])return true;
- const ok=await loadTTS();if(!ok)return false;ac();const g=GENRES[s.genre]||GENRES.Pop,ml=MELS[s.mel]||MELS.yukselen,st=60/s.bpm/4,tn=s.ton||0,plan=[];
- for(let li=0;li<8;li++){const line=(s.lyr[li]||'').trim(),items=[];plan.push(items);if(!line)continue;
-  const words=line.split(/\s+/).map(w=>w.replace(/[^A-Za-zÇĞİÖŞÜçğıöşüÂâÎîÛû']/g,'')).filter(Boolean);if(!words.length)continue;
-  const sy=words.map(w=>Math.max(1,syllables(w).length)),k=sy.reduce((a,b)=>a+b,0),span=Math.min(16,Math.max(k*2,12)),off=BAROFF[li%8];let acc=0;
-  for(let wi=0;wi<words.length;wi++){const step=Math.floor(acc*span/k);acc+=sy[wi];const nx=wi===words.length-1?16:Math.floor(acc*span/k);
-   let n=null;for(let q=step;q>=0&&n===null;q--)n=ml.n[q];if(n===null)n=ml.n.find(z=>z!==null)??0;
-   let f=mf(degMidi(g,n+off)+tn);while(f>320)f/=2;while(f<120)f*=2;const p=Math.max(0,Math.min(99,Math.round(62*Math.log2(f/110)))),rate=f/(110*Math.pow(2,p/62)),slot=(nx-step)*st;
-   let wb=await wordBuf(words[wi],p,175);if(!wb)continue;const need=wb.len/rate;if(need>slot*1.1){const sp=Math.min(420,Math.round(175*need/(slot*1.0)));wb=await wordBuf(words[wi],p,sp)||wb}
-   items.push({o:step*st,wb,rate,slot});await new Promise(r=>setTimeout(r,0))}}
- VOCPLAN[sig]=plan;return true}
-function sayLines(s,t0,bars,o){const plan=VOCPLAN[vocSig(s)];if(!plan)return [];const bar=16*60/s.bpm/4,srcs=[];
- for(let b=0;b<bars;b++)for(const it of plan[b%8]){const t=t0+b*bar+it.o;if(t<AC.currentTime)continue;const src=AC.createBufferSource(),gg=AC.createGain();src.buffer=it.wb.buf;src.playbackRate.value=it.rate;
-  const len=Math.min(it.wb.len/it.rate,it.slot);gg.gain.setValueAtTime(1.5,t);gg.gain.setValueAtTime(1.5,t+Math.max(.02,len-.04));gg.gain.linearRampToValueAtTime(0,t+len+.02);src.connect(gg);gg.connect(o);src.start(t,it.wb.lead);src.stop(t+len+.05);srcs.push(src)}
- return srcs}
-function singLines(s,t0,bars,o){const g=GENRES[s.genre]||GENRES.Pop,ml=MELS[s.mel]||MELS.yukselen,st=60/s.bpm/4,tn=s.ton||0,oct=g.root<57?12:0;
- for(let b=0;b<bars;b++){const line=(s.lyr[b%8]||'').trim();if(!line)continue;let sy=syllables(line);if(!sy.length)continue;sy=sy.slice(0,16);const k=sy.length,off=BAROFF[b%8],span=Math.min(16,Math.max(k*2,12));
-  sy.forEach((x,j)=>{const step=Math.floor(j*span/k),nx=Math.floor((j+1)*span/k);let n=null;for(let q=step;q>=0&&n===null;q--)n=ml.n[q];if(n===null)n=ml.n.find(z=>z!==null)??0;
-   const t=t0+(b*16+step)*st,dur=(j===k-1?Math.max(nx-step,3):nx-step)*st*.92;singNote(x.v,x.c,mf(degMidi(g,n+off)+tn+oct),t,dur,o)})}}
-function scheduleVocals(s,t0,bars,out){const h={tms:[],src:null,g:null,srcs:[],stop(){if(this.src)try{this.src.stop()}catch(e){}this.srcs.forEach(x=>{try{x.stop()}catch(e){}});if(this.g)try{this.g.disconnect()}catch(e){}}};
+function trVoice(){const vs=speechSynthesis.getVoices();return vs.find(v=>/^tr/i.test(v.lang))||null}
+function scheduleVocals(s,t0,bars,out){const h={tms:[],src:null,stop(){this.tms.forEach(clearTimeout);if(this.src)try{this.src.stop()}catch(e){}if(window.speechSynthesis)speechSynthesis.cancel()}};
  if(!s.voc||s.voc==='yok'||!lyrLines(s))return h;const bar=16*60/s.bpm/4;
- if(s.voc==='ada'){const gg=AC.createGain();gg.connect(out);h.g=gg;const said=VOCPLAN[vocSig(s)];if(said){h.srcs=sayLines(s,t0,bars,gg);const hum=AC.createGain();hum.gain.value=.16;hum.connect(gg);singLines(s,t0,bars,hum)}else singLines(s,t0,bars,gg)}
+ if(s.voc==='ada'&&window.speechSynthesis){const v=trVoice(),ml=MELS[s.mel]||MELS.yukselen;
+  for(let b=0;b<bars;b++){const line=(s.lyr[b%8]||'').trim();if(!line)continue;const ms=(t0+b*bar-AC.currentTime)*1000;
+   h.tms.push(setTimeout(()=>{const u=new SpeechSynthesisUtterance(line);u.lang='tr-TR';if(v)u.voice=v;u.rate=Math.min(1.5,Math.max(.85,line.length/(bar*11)));const n=ml.n.find(x=>x!==null)||0;u.pitch=Math.min(2,1.1+((n+BAROFF[b%8])%5)*.15);u.volume=1;speechSynthesis.speak(u)},Math.max(0,ms)))}}
  if(s.voc==='ben'){const vb=VOXBUF[s.id];if(vb){const src=AC.createBufferSource(),gg=AC.createGain();gg.gain.value=1.6;src.buffer=vb.buf;src.connect(gg);gg.connect(out);const st=t0-vb.lead;if(st>=AC.currentTime)src.start(st);else src.start(AC.currentTime,AC.currentTime-st);h.src=src}}
  return h}
 function lyricAt(s,t0,now){if(!s.lyr||now<t0)return '';const b=Math.floor((now-t0)/(16*60/s.bpm/4));return (s.lyr[b%8]||'').trim()}
 function stopPrev(){if(prev){try{prev.g.disconnect()}catch(e){}if(prev.vh)prev.vh.stop();prev=null}updPlay();const l=$('#lyrLine');if(l)l.textContent=''}
-async function previewSong(s,key){ac();if(prev){try{prev.g.disconnect()}catch(e){}if(prev.vh)prev.vh.stop();prev=null;updPlay()}if(s.voc==='ben')await voxLoad(s.id);if(s.voc==='ada'&&lyrLines(s)&&!VOCPLAN[vocSig(s)]){const b=document.querySelector(`[data-play="${key}"]`);if(b)b.innerHTML=I2('clock')+' Ada hazırlanıyor';const ok=await prepVocals(s);if(!ok)toast('Kelimeli ses için oyunu internet linkinden aç')}const bars=lyrLines(s)&&s.voc!=='yok'?8:4;const g=AC.createGain();g.connect(MASTER);const t0=AC.currentTime+.1;scheduleSong(s,t0,bars,g);const vh=scheduleVocals(s,t0,bars,g);prev={g,t0,bpm:s.bpm,end:t0+bars*16*60/s.bpm/4,key,vh,s};updPlay();requestAnimationFrame(playhead)}
+async function previewSong(s,key){ac();if(prev){try{prev.g.disconnect()}catch(e){}if(prev.vh)prev.vh.stop();prev=null;updPlay()}if(s.voc==='ben')await voxLoad(s.id);const bars=lyrLines(s)&&s.voc!=='yok'?8:4;const g=AC.createGain();g.connect(MASTER);const t0=AC.currentTime+.1;scheduleSong(s,t0,bars,g);const vh=scheduleVocals(s,t0,bars,g);prev={g,t0,bpm:s.bpm,end:t0+bars*16*60/s.bpm/4,key,vh,s};updPlay();requestAnimationFrame(playhead)}
 function togglePrev(key){if(prev&&prev.key===key)stopPrev();else previewSong(key==='draft'?ST.d:S.songs[+key],key)}
 function playhead(){document.querySelectorAll('.pc.on').forEach(c=>c.classList.remove('on'));if(!prev)return;const now=AC.currentTime;if(now>prev.end){prev=null;updPlay();return}
  const i=Math.floor((now-prev.t0)/(60/prev.bpm/4));if(i>=0&&prev.key==='draft')document.querySelectorAll(`.pc[data-s="${i%16}"]`).forEach(c=>c.classList.add('on'));const l=$('#lyrLine');if(l)l.textContent=lyricAt(prev.s,prev.t0,now);requestAnimationFrame(playhead)}
@@ -1232,7 +1193,7 @@ function startConcert(ci,vi,si){const c=CITIES[ci],v=venues(ci)[vi],s=S.songs[si
  <div class="right glass"><canvas id="cv"></canvas></div>`;
  $('#cv').addEventListener('pointerdown',e=>{e.preventDefault();const r=e.currentTarget.getBoundingClientRect();hitLane(Math.min(3,Math.max(0,Math.floor((e.clientX-r.left)/r.width*4))))});
  if(!S.tut.konser)setTimeout(()=>tut(TUT_KONSER(),()=>{S.tut.konser=true;save();beginConcert()}),60);else beginConcert()}
-async function beginConcert(){if(!G||G.done)return;ac();if(G.s.voc==='ben')await voxLoad(G.s.id);if(G.s.voc==='ada')await prepVocals(G.s);if(!G||G.done)return;const out=AC.createGain();out.connect(MASTER);const t0=AC.currentTime+2.4,notes=scheduleSong(G.s,t0,8,out),vh=scheduleVocals(G.s,t0,8,out);
+async function beginConcert(){if(!G||G.done)return;ac();if(G.s.voc==='ben')await voxLoad(G.s.id);if(!G||G.done)return;const out=AC.createGain();out.connect(MASTER);const t0=AC.currentTime+2.4,notes=scheduleSong(G.s,t0,8,out),vh=scheduleVocals(G.s,t0,8,out);
  Object.assign(G,{out,notes,t0,vh,end:notes[notes.length-1].t+1.2,wait:false});requestAnimationFrame(loop)}
 function hitLane(l){if(!G||G.done)return;const now=AC.currentTime;G.flash[l]=now;let best=null,bd=.17;
  for(const n of G.notes){if(n.hit||n.lane!==l)continue;const d=Math.abs(n.t-now);if(d<bd){bd=d;best=n}if(n.t-now>.2)break}
